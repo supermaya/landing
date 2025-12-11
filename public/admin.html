@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StepMaster 관리자 페이지</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
+
+        // Firebase 설정
+        const firebaseConfig = {
+            apiKey: "AIzaSyA9JtVmWgW_rVnWA-mRrphJCIRCldNno94",
+            authDomain: "vr-stepmaster.firebaseapp.com",
+            projectId: "vr-stepmaster",
+            storageBucket: "vr-stepmaster.firebasestorage.app",
+            messagingSenderId: "74238643380",
+            appId: "1:74238643380:web:b247a246661723957f5be1",
+            measurementId: "G-SQ7H8EJ90F"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        window.firebaseAuth = auth;
+        window.firebaseDB = db;
+        window.firebaseStorage = storage;
+    </script>
+
+    <style>
+        .card-editor {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        .preview-image {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+        }
+        .drop-zone {
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #f7fafc;
+        }
+        .drop-zone:hover {
+            border-color: #4299e1;
+            background-color: #ebf8ff;
+        }
+        .drop-zone.drag-over {
+            border-color: #3182ce;
+            background-color: #bee3f8;
+        }
+        .uploading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .nav-link.active {
+            background-color: #4b5563;
+            border-bottom: 3px solid #3b82f6;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        .page-section {
+            display: none;
+        }
+        .page-section.active {
+            display: block;
+        }
+        .page-card-tab.active {
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- 로그인 화면 -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center">
+        <div class="bg-white p-8 rounded-lg shadow-lg max-w-md w-full">
+            <h1 class="text-2xl font-bold mb-6 text-center">관리자 로그인</h1>
+            <form id="admin-login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">이메일</label>
+                    <input type="email" id="admin-email" required
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">비밀번호</label>
+                    <input type="password" id="admin-password" required
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button type="submit"
+                        class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition">
+                    로그인
+                </button>
+                <div id="login-error" class="hidden text-red-500 text-sm text-center"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 관리자 대시보드 -->
+    <div id="admin-dashboard" class="hidden">
+        <!-- 헤더 -->
+        <header class="bg-white shadow-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+                <h1 class="text-2xl font-bold">StepMaster 관리자</h1>
+                <div class="flex items-center gap-4">
+                    <span id="admin-email-display" class="text-gray-600"></span>
+                    <button id="logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">
+                        로그아웃
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 네비게이터 -->
+        <nav class="bg-gray-800 text-white shadow-lg">
+            <div class="max-w-7xl mx-auto px-4">
+                <ul class="flex overflow-x-auto scrollbar-hide">
+                    <li>
+                        <button data-page="email-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap active">
+                            무료 체험 신청
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="users-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            회원 관리
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="video-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            영상 관리
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="cards-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            VR 레슨 카드
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="page-cards-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            페이지별 콘텐츠 카드
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="style-cards-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            스타일 카드
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="slides-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            히어로 슬라이드
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="why-features-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            StepMaster 동작레슨 특징
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="preview-section-container" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            미리보기
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- 메인 컨텐츠 -->
+        <main class="max-w-7xl mx-auto px-4 py-8">
+            <!-- 이메일 수집 현황 -->
+            <div id="email-section" class="page-section active bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold">무료 체험 신청 현황</h2>
+                    <button id="refresh-emails-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+                        새로고침
+                    </button>
+                </div>
+                <div id="email-list" class="overflow-x-auto">
+                    <p class="text-gray-500">데이터를 불러오는 중...</p>
+                </div>
+            </div>
+
+            <!-- 회원 관리 -->
+            <div id="users-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold">회원 관리</h2>
+                    <button id="refresh-users-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+                        새로고침
+                    </button>
+                </div>
+
+                <!-- 검색 바 -->
+                <div class="mb-4">
+                    <div class="flex gap-2 mb-3">
+                        <input type="text" id="user-search-input"
+                               placeholder="이메일 또는 UID로 검색..."
+                               class="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <button id="search-user-btn" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                            검색
+                        </button>
+                        <button id="show-all-users-btn" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600">
+                            전체보기
+                        </button>
+                    </div>
+                    <!-- 쿠폰 사용 여부 필터 -->
+                    <div class="flex gap-2 mb-3">
+                        <button id="filter-coupon-used-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600">
+                            쿠폰 사용 회원
+                        </button>
+                        <button id="filter-coupon-unused-btn" class="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600">
+                            쿠폰 미사용 회원
+                        </button>
+                    </div>
+                    <!-- 정렬 옵션 -->
+                    <div id="sort-buttons-container" class="flex gap-2 items-center" style="display: none;">
+                        <span class="text-sm text-gray-600">정렬:</span>
+                        <button id="sort-newest-btn" class="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 text-sm">
+                            최신가입순
+                        </button>
+                        <button id="sort-oldest-btn" class="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 text-sm">
+                            오래된순
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 회원 목록 -->
+                <div id="user-list" class="overflow-x-auto">
+                    <p class="text-gray-500">검색 버튼을 클릭하거나 전체보기를 선택하세요.</p>
+                </div>
+            </div>
+
+            <!-- 영상 관리 -->
+            <div id="video-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold">영상 관리</h2>
+                    <button id="save-video-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600">
+                        영상 정보 저장
+                    </button>
+                </div>
+                <p class="text-gray-600 mb-6">Vimeo 또는 YouTube 영상 URL과 제목, 설명을 수정할 수 있습니다.</p>
+
+                <!-- 영상 편집기 -->
+                <div class="card-editor">
+                    <h3 class="text-lg font-bold mb-4">하이라이트 영상</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">영상 URL</label>
+                            <input type="text" id="video-url"
+                                   placeholder="https://player.vimeo.com/video/1100267791 또는 https://www.youtube.com/embed/VIDEO_ID"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+                            <p class="text-xs text-gray-500 mb-4">
+                                <strong>Vimeo:</strong> https://player.vimeo.com/video/VIDEO_ID<br>
+                                <strong>YouTube:</strong> https://www.youtube.com/embed/VIDEO_ID<br>
+                                <span class="text-red-500">⚠️ YouTube는 반드시 www.youtube.com/embed/ 형식을 사용해야 합니다</span>
+                            </p>
+
+                            <label class="block text-sm font-medium mb-2">제목</label>
+                            <input type="text" id="video-title"
+                                   placeholder="StepMaster 하이라이트"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                            <label class="block text-sm font-medium mb-2">설명</label>
+                            <input type="text" id="video-description"
+                                   placeholder="실시간 자세 점수, 코치 모드, 단계별 루틴. 1분만 투자하세요."
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">미리보기</label>
+                            <div class="aspect-video bg-gray-200 rounded-lg overflow-hidden">
+                                <iframe id="video-preview"
+                                        src=""
+                                        class="w-full h-full"
+                                        frameborder="0"
+                                        allowfullscreen>
+                                </iframe>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">영상 URL을 입력하면 미리보기가 표시됩니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 스텝마스터 VR 레슨 카드 관리 -->
+            <div id="cards-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold">스텝마스터 VR 레슨 카드 관리</h2>
+                    <button id="save-all-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600">
+                        전체 저장
+                    </button>
+                </div>
+                <p class="text-gray-600 mb-6">메인 페이지 "스텝마스터 VR 레슨" 섹션의 6개 카드(태권도, 요가, 태극권, 댄스, 헬스, 기타 동작)를 관리합니다.</p>
+
+                <!-- 카드 편집기 -->
+                <div id="card-editors" class="space-y-6"></div>
+            </div>
+
+            <!-- 페이지별 콘텐츠 카드 관리 -->
+            <div id="page-cards-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold">페이지별 콘텐츠 카드 관리</h2>
+                    <button id="save-page-cards-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600">
+                        전체 저장
+                    </button>
+                </div>
+                <p class="text-gray-600 mb-6">각 콘텐츠 페이지의 카드 제목, 이미지, 설명을 수정할 수 있습니다.</p>
+
+                <!-- 탭 네비게이션 -->
+                <div class="border-b border-gray-200 mb-6">
+                    <nav class="flex flex-wrap -mb-px">
+                        <button class="page-card-tab active px-4 py-2 border-b-2 border-blue-500 text-blue-600 font-medium" data-page-id="burn-build-yoga">
+                            Burn & Build 요가
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="hatha-yoga">
+                            Body Reset 요가
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="calm-restore-yoga">
+                            Calm & Restore 요가
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="taichi">
+                            태극권
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="street-dance">
+                            스트리트 댄스
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="social-dance">
+                            사교댄스
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="traditional-dance">
+                            전통무용
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="health">
+                            헬스
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="other-movements">
+                            기타 동작
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="black-belt-poomsae">
+                            고단자 품새
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="itf-color-belt">
+                            ITF 컬러벨트
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="itf-black-belt">
+                            ITF 블랙벨트
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- 페이지 카드 편집기 -->
+                <div id="page-card-editors" class="space-y-6"></div>
+            </div>
+
+            <!-- 스타일 선택 카드 관리 -->
+            <div id="style-cards-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold">스타일 선택 카드 관리</h2>
+                    <button id="save-style-cards-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600">
+                        전체 저장
+                    </button>
+                </div>
+                <p class="text-gray-600 mb-6">각 스타일 선택 페이지의 카드 이미지 URL을 수정할 수 있습니다.</p>
+
+                <!-- 스타일 카드 편집기 -->
+                <div id="style-card-editors" class="space-y-6"></div>
+            </div>
+
+            <!-- 히어로 슬라이드 관리 -->
+            <div id="slides-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">히어로 슬라이드 관리</h2>
+                    <button id="add-slide-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2">
+                        <span>+</span>
+                        <span>슬라이드 추가</span>
+                    </button>
+                </div>
+
+                <div id="slides-list" class="space-y-4">
+                    <p class="text-gray-500">슬라이드를 불러오는 중...</p>
+                </div>
+            </div>
+
+            <!-- StepMaster 동작레슨 특징 관리 -->
+            <div id="why-features-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold">StepMaster 동작레슨 특징 관리</h2>
+                        <p class="text-sm text-gray-600 mt-1">랜딩페이지의 "StepMaster 동작레슨 특징" 섹션 콘텐츠를 관리합니다</p>
+                    </div>
+                    <button id="add-feature-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>새 항목 추가</span>
+                    </button>
+                </div>
+
+                <!-- 로딩 및 에러 표시 -->
+                <div id="loading-indicator" class="hidden flex justify-center items-center py-8">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                </div>
+                <div id="error-message" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4"></div>
+
+                <!-- 기능 목록 테이블 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b-2 border-gray-200">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">이미지</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">제목</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-700">순서</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-700">활성화</th>
+                                <th class="px-4 py-3 text-right text-sm font-semibold text-gray-700">작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="why-features-tbody">
+                            <tr>
+                                <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+                                    데이터를 불러오는 중...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 프리뷰 섹션 -->
+            <div id="preview-section-container" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-bold mb-4">미리보기</h2>
+                <div id="preview-section" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- Why Feature 추가/수정 모달 -->
+            <div id="feature-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                    <!-- 모달 헤더 -->
+                    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
+                        <h3 id="modal-title" class="text-xl font-bold">새 항목 추가</h3>
+                        <button id="close-modal-btn" class="text-gray-500 hover:text-gray-700 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- 모달 바디 -->
+                    <form id="feature-form" class="p-6 space-y-4">
+                        <!-- 제목 -->
+                        <div>
+                            <label for="title-input" class="block text-sm font-semibold text-gray-700 mb-2">
+                                제목 <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="title-input"
+                                required
+                                maxlength="50"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="예: 모션캡처 기반 피드백"
+                            />
+                        </div>
+
+                        <!-- 특징 이미지 업로드 -->
+                        <div>
+                            <label for="icon-input" class="block text-sm font-semibold text-gray-700 mb-2">
+                                특징 이미지 <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="file"
+                                id="icon-input"
+                                accept="image/*"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                            <p class="text-xs text-gray-500 mt-1">권장 크기: 1024x512px (가로 2:1 비율), 최대 5MB</p>
+
+                            <!-- 이미지 미리보기 -->
+                            <div id="icon-preview" class="mt-3"></div>
+                        </div>
+
+                        <!-- 순서 -->
+                        <div>
+                            <label for="order-input" class="block text-sm font-semibold text-gray-700 mb-2">
+                                정렬 순서
+                            </label>
+                            <input
+                                type="number"
+                                id="order-input"
+                                min="0"
+                                max="999"
+                                value="0"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                            <p class="text-xs text-gray-500 mt-1">낮은 숫자일수록 먼저 표시됩니다</p>
+                        </div>
+
+                        <!-- 활성화 여부 -->
+                        <div class="flex items-center gap-3">
+                            <input
+                                type="checkbox"
+                                id="active-checkbox"
+                                checked
+                                class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                            />
+                            <label for="active-checkbox" class="text-sm font-semibold text-gray-700">
+                                랜딩페이지에 노출
+                            </label>
+                        </div>
+
+                        <!-- 업로드 진행률 -->
+                        <div id="upload-progress-container" class="hidden">
+                            <div class="bg-gray-200 rounded-full h-2 overflow-hidden">
+                                <div id="upload-progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <p id="upload-progress-text" class="text-sm text-gray-600 mt-1 text-center"></p>
+                        </div>
+
+                        <!-- 버튼 -->
+                        <div class="flex gap-3 pt-4 border-t">
+                            <button
+                                type="submit"
+                                id="submit-btn"
+                                class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                            >
+                                추가
+                            </button>
+                            <button
+                                type="button"
+                                id="cancel-btn"
+                                class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400 transition-colors font-medium"
+                            >
+                                취소
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, where, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
+
+        const auth = window.firebaseAuth;
+        const db = window.firebaseDB;
+        const storage = window.firebaseStorage;
+
+        // 기본 카드 데이터
+        const defaultCards = [
+            {
+                id: 'taekwondo',
+                title: '태권도',
+                imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png',
+                description: ['정통 품새/고단자 커리큘럼', '실시간 자세 스코어', '코치 모드 리플레이'],
+                buttonText: '태권도 시작하기'
+            },
+            {
+                id: 'yoga',
+                title: '요가',
+                imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png',
+                description: ['기능성 시퀀스', '정렬 가이드 & 호흡 템포', '개인 맞춤 난이도'],
+                buttonText: '요가 시작하기'
+            },
+            {
+                id: 'taichi',
+                title: '태극권',
+                imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taichi_s2.png',
+                description: ['8~24식 루틴', '무브 플로우 분석', '동양 사운드 몰입경험'],
+                buttonText: '태극권 시작하기'
+            },
+            {
+                id: 'dance',
+                title: '댄스',
+                imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png',
+                description: ['K-POP/스트릿 기본기', '템포 분석/미러링', '루틴별 큐잉'],
+                buttonText: '댄스 시작하기'
+            },
+            {
+                id: 'fitness',
+                title: '헬스',
+                imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png',
+                description: ['WOD 시퀀스', '부위별 폼 체크', '부상 예방 가이드'],
+                buttonText: '헬스 시작하기'
+            },
+            {
+                id: 'other',
+                title: '기타 동작',
+                imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_ETC_small.png',
+                description: ['챌린지 댄스', '워킹', '퍼포먼스 제스처'],
+                buttonText: '기타 동작 시작하기'
+            }
+        ];
+
+        // 기본 영상 데이터
+        const defaultVideo = {
+            url: 'https://player.vimeo.com/video/1100267791?autoplay=0',
+            title: 'StepMaster 하이라이트',
+            description: '실시간 자세 점수, 코치 모드, 단계별 루틴. 1분만 투자하세요.'
+        };
+
+        // 기본 페이지별 콘텐츠 카드 데이터
+        const defaultPageCards = {
+            'burn-build-yoga': [
+                { title: '전신 칼로리 소모 루틴', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=전신+칼로리', description: '온몸의 에너지를 깨우고 효율적인 칼로리 소모를 돕는 다이내믹한 요가 루틴입니다.' },
+                { title: '복부 중심 코어 강화', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=복부+코어', description: '복부와 코어 근육을 집중적으로 강화하여 균형감각과 자세 안정성을 높입니다.' },
+                { title: '상체 탄력 & 라인 강화', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=상체+탄력', description: '팔, 어깨, 등 근육을 탄탄하게 만들고 아름다운 상체 라인을 가꾸는 데 효과적입니다.' },
+                { title: '하체 지방 연소 루틴', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=하체+지방', description: '하체 근력을 활성화하고 지방 연소를 촉진하는 고강도 요가 시퀀스입니다.' },
+                { title: '파워 요가 플로우', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=파워+요가', description: '연속적인 동작으로 근력과 지구력을 동시에 향상시키는 파워풀한 요가 플로우입니다.' },
+                { title: '집중근력 15분 루틴', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=집중+근력', description: '짧은 시간 안에 특정 근육군을 집중적으로 단련하는 고효율 근력 강화 루틴입니다.' },
+                { title: '균형감각과 칼로리 소모', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=균형+칼로리', description: '균형을 잡는 동작과 유산소 요소를 결합하여 칼로리 소모를 극대화합니다.' },
+                { title: '활력 회복 다이어트 플로우', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=활력+다이어트', description: '몸의 활력을 되찾고 건강한 다이어트를 돕는 전신 요가 플로우입니다.' },
+                { title: '전사 시리즈 컴플리트', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=전사+시리즈', description: '전사 자세를 기반으로 한 강력한 시퀀스로, 힘과 집중력을 최고조로 끌어올립니다.' }
+            ],
+            'hatha-yoga': [
+                { title: '바른 자세를 위한 동작', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=자세+프리뷰', description: '기본적인 요가 자세를 통해 몸의 정렬을 바르게 하고 균형을 잡는 데 도움을 줍니다.' },
+                { title: '유연성을 높이는 동작들', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=유연성+프리뷰', description: '관절 가동범위를 확장하고 근육의 유연성을 증진시키는 스트레칭 중심의 요가입니다.' },
+                { title: '날씬한 다리를 위한 동작', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=다리+프리뷰', description: '하체 근력을 강화하고 다리 라인을 아름답게 가꾸는 데 효과적인 요가 동작입니다.' },
+                { title: '건강한 허리를 위한 동작', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=허리+프리뷰', description: '허리 통증 완화 및 코어 근육 강화를 위한 안전하고 효과적인 요가 자세를 배웁니다.' },
+                { title: '신체 활력을 향상시키는 동작들', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=활력+프리뷰', description: '몸의 에너지를 깨우고 활력을 불어넣는 다이내믹한 요가 시퀀스입니다.' },
+                { title: '피로 회복을 위한 동작들', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=피로+프리뷰', description: '긴장을 풀고 몸과 마음의 피로를 해소하는 데 도움을 주는 편안한 요가 동작입니다.' },
+                { title: '다이어트를 위한 동작 1', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=다이어트1+프리뷰', description: '체지방 감소와 신진대사 촉진에 중점을 둔 요가 동작들로 구성되어 있습니다.' },
+                { title: '다이어트를 위한 동작 2', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=다이어트2+프리뷰', description: '전신 근육을 사용하고 칼로리 소모를 높이는 고급 다이어트 요가 시퀀스입니다.' },
+                { title: '직장인을 위한 하체강화 동작', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=하체강화+프리뷰', description: '오랜 시간 앉아있는 직장인들을 위한 하체 근력 강화 및 혈액순환 개선 요가입니다.' }
+            ],
+            'calm-restore-yoga': [
+                { title: '저녁을 위한 수면 준비 요가', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=수면+준비+요가', description: '편안한 밤을 위한 부드러운 요가 시퀀스로, 몸과 마음의 긴장을 풀어줍니다.' },
+                { title: '스트레스 해소 명상 플로우', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=스트레스+해소', description: '하루의 스트레스를 날려버리고 평온함을 되찾는 이완 중심의 요가입니다.' },
+                { title: '목과 어깨 릴렉스 루틴', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=목+어깨+릴렉스', description: '장시간 컴퓨터 사용으로 뭉친 목과 어깨를 풀어주는 부드러운 스트레칭 요가입니다.' },
+                { title: '허리와 골반 릴렉스 시퀀스', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=허리+골반+릴렉스', description: '허리와 골반의 긴장을 완화하고 편안함을 가져다주는 이완 요가 시퀀스입니다.' },
+                { title: '심호흡과 차분함', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=심호흡+차분함', description: '깊은 호흡과 함께 마음의 평화를 찾는 명상 중심의 요가 연습입니다.' },
+                { title: '전신 이완 스트레칭', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=전신+이완', description: '몸 전체의 긴장을 풀고 편안함을 느낄 수 있는 종합 이완 스트레칭입니다.' },
+                { title: '아침 활력 루틴', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=아침+활력', description: '상쾌한 아침을 위한 가벼운 스트레칭과 호흡으로 하루를 시작합니다.' },
+                { title: '하루 마무리 10분 요가', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=하루+마무리+요가', description: '바쁜 일상 속에서도 쉽게 실천할 수 있는 10분 요가로 하루를 평온하게 마무리합니다.' },
+                { title: '숙면을 위한 저녁 스트레칭', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=숙면+스트레칭', description: '깊고 편안한 잠을 위한 이완 스트레칭으로 하루를 마무리합니다.' }
+            ],
+            'taichi': [
+                { title: '태극권 8식', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=태극권+8식', description: '기본 동작 8가지로 구성된 초보자를 위한 태극권 입문 루틴입니다.' },
+                { title: '태극권 24식', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=태극권+24식', description: '전통 태극권의 정수를 담은 24가지 동작으로 이루어진 완성형 루틴입니다.' }
+            ],
+            'street-dance': [
+                { title: '힙합 기초 동작', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=힙합+기초', description: '힙합 댄스의 기본 리듬과 웨이브, 바운스 동작을 배우는 입문 루틴입니다.' },
+                { title: '팝핑 & 로킹 입문', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=팝핑+로킹', description: '팝핑과 로킹의 기본 동작을 익히고 자신만의 스타일을 만들어갑니다.' },
+                { title: '브레이킹 기초 스텝', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=브레이킹+스텝', description: '탑락과 기본 풋워크를 중심으로 브레이킹의 기초를 다집니다.' },
+                { title: '하우스 댄스 루틴', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=하우스+댄스', description: '빠른 풋워크와 유려한 동작으로 이루어진 하우스 댄스 시퀀스입니다.' },
+                { title: '크럼프 강화 동작', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=크럼프', description: '강렬한 에너지와 파워풀한 동작으로 표현력을 키우는 크럼프 루틴입니다.' },
+                { title: '왁킹 스타일 루틴', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=왁킹', description: '팔 동작의 예술성과 표현력을 극대화하는 왁킹 댄스를 배웁니다.' },
+                { title: 'K-POP 커버 댄스', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=K-POP+커버', description: '인기 K-POP 안무를 따라 배우며 댄스 실력을 향상시킵니다.' },
+                { title: '프리스타일 연습', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=프리스타일', description: '다양한 스트릿 댄스 기술을 조합하여 자유롭게 표현하는 법을 배웁니다.' },
+                { title: '배틀 테크닉', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=배틀+테크닉', description: '댄스 배틀에서 활용할 수 있는 실전 테크닉과 루틴을 연습합니다.' }
+            ],
+            'social-dance': [
+                { title: '왈츠 기본 스텝', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=왈츠+기본', description: '우아하고 부드러운 왈츠의 기본 스텝과 리드-팔로우를 배웁니다.' },
+                { title: '탱고 입문 루틴', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=탱고+입문', description: '정열적이고 드라마틱한 탱고의 기본 동작과 포즈를 익힙니다.' },
+                { title: '차차차 리듬 연습', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=차차차', description: '경쾌하고 리드미컬한 차차차의 기본 스텝과 힙 무브먼트를 마스터합니다.' },
+                { title: '룸바 기초 동작', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=룸바+기초', description: '사랑의 춤 룸바의 기본 동작과 감성적인 표현을 배웁니다.' },
+                { title: '자이브 활력 루틴', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=자이브', description: '빠르고 에너지 넘치는 자이브로 활력을 불어넣습니다.' },
+                { title: '스윙 댄스 입문', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=스윙+댄스', description: '재즈 시대의 경쾌한 스윙 댄스의 기본을 배웁니다.' },
+                { title: '살사 기본 스텝', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=살사+기본', description: '라틴의 열정이 담긴 살사의 기본 스텝과 턴을 익힙니다.' },
+                { title: '폭스트롯 우아한 동작', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=폭스트롯', description: '부드럽고 우아한 폭스트롯의 기본 동작을 배우고 연습합니다.' },
+                { title: '커플 댄스 종합', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=커플+댄스', description: '다양한 사교댄스 스타일을 결합한 종합 커플 댄스 루틴입니다.' }
+            ],
+            'traditional-dance': [
+                { title: '한국 전통춤 기본 동작', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=전통춤+기본', description: '한국 전통춤의 기본 손동작과 발디딤을 배우는 입문 과정입니다.' },
+                { title: '부채춤 입문', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=부채춤', description: '우아한 부채의 움직임과 함께 전통미를 표현하는 부채춤을 배웁니다.' },
+                { title: '살풀이춤 기초', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=살풀이춤', description: '한과 흥을 풀어내는 살풀이춤의 기본 동작과 호흡을 익힙니다.' },
+                { title: '승무 입문', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=승무+입문', description: '장삼과 고깔의 아름다움을 살린 승무의 기본 동작을 배웅니다.' },
+                { title: '태평무 기본 스텝', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=태평무', description: '나라의 태평성대를 기원하는 태평무의 기본 발디딤을 익힙니다.' },
+                { title: '한량무 남성 동작', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=한량무', description: '멋스러운 한량의 풍류를 담은 한량무의 기본 동작을 배웁니다.' },
+                { title: '소고춤 리듬 연습', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=소고춤', description: '경쾌한 소고 장단에 맞춰 흥겨운 소고춤을 배우고 연습합니다.' },
+                { title: '민속춤 종합', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=민속춤', description: '다양한 지방의 민속춤을 종합하여 배우는 전통무용 루틴입니다.' },
+                { title: '궁중무용 기본', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=궁중무용', description: '품격있고 우아한 궁중무용의 기본 자세와 동작을 익힙니다.' }
+            ],
+            'health': [
+                { title: '상체 근력 강화', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=상체+근력', description: '가슴, 어깨, 팔 근육을 집중적으로 단련하는 상체 운동 루틴입니다.' },
+                { title: '하체 집중 운동', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=하체+집중', description: '스쿼트, 런지 등 하체 근력과 볼륨을 키우는 운동 프로그램입니다.' },
+                { title: '복근 코어 강화', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=복근+코어', description: '탄탄한 복근과 강한 코어를 만들기 위한 집중 훈련입니다.' },
+                { title: '등 & 광배근 운동', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=등+광배근', description: '넓은 등판과 강한 광배근을 만드는 등 운동 루틴입니다.' },
+                { title: '전신 순환 운동', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=전신+순환', description: '전신을 골고루 사용하는 서킷 트레이닝으로 체력을 향상시킵니다.' },
+                { title: 'HIIT 고강도 인터벌', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=HIIT', description: '짧은 시간 고강도로 지방을 연소하고 체력을 기르는 인터벌 트레이닝입니다.' },
+                { title: '어깨 3D 운동', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=어깨+3D', description: '전면, 측면, 후면 어깨를 골고루 발달시키는 3D 어깨 운동입니다.' },
+                { title: '팔 이두/삼두 집중', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=팔+이두삼두', description: '멋진 팔 라인을 만들기 위한 이두근과 삼두근 집중 훈련입니다.' },
+                { title: '유연성 & 스트레칭', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=유연성', description: '운동 전후 부상을 예방하고 가동범위를 늘리는 스트레칭 루틴입니다.' }
+            ],
+            'other-movements': [
+                { title: '걷기 자세 교정', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=걷기+자세', description: '올바른 걷기 자세를 배우고 일상 속 건강한 보행 습관을 만듭니다.' },
+                { title: '파워 워킹', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=파워+워킹', description: '빠르고 활력있는 걷기로 유산소 운동 효과를 극대화합니다.' },
+                { title: '틱톡 챌린지 댄스', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=틱톡+댌린지', description: '인기 틱톡 챌린지 댄스를 배우고 따라하며 재미있게 운동합니다.' },
+                { title: '마임 & 제스처', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=마임+제스처', description: '마임과 제스처 동작을 배우며 신체 표현력을 향상시킵니다.' },
+                { title: '밸런스 보드 운동', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=밸런스+보드', description: '밸런스 보드를 활용한 균형감각 향상 운동 루틴입니다.' },
+                { title: '필라테스 기본 동작', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=필라테스', description: '필라테스의 기본 동작으로 코어를 강화하고 자세를 교정합니다.' },
+                { title: '짐볼 운동', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=짐볼+운동', description: '짐볼을 활용한 전신 근력 및 균형 운동 프로그램입니다.' },
+                { title: '저항밴드 운동', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=저항밴드', description: '저항밴드로 어디서나 할 수 있는 근력 강화 운동을 배웁니다.' },
+                { title: '맨몸 칼리스테닉스', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=칼리스테닉스', description: '도구 없이 자신의 체중만으로 근력과 기술을 발전시키는 운동입니다.' }
+            ],
+            'black-belt-poomsae': [],
+            'itf-color-belt': [],
+            'itf-black-belt': []
+        };
+
+        // 기본 스타일 선택 카드 데이터
+        const defaultStyleCards = {
+            taekwondo: [
+                { id: 'wt', title: 'WT (세계태권도연맹)', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' },
+                { id: 'itf', title: 'ITF (국제태권도연맹)', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' }
+            ],
+            wtPoomsae: [
+                { id: 'general', title: '태권도 일반품새', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Color_CardImage.jpg' },
+                { id: 'blackbelt', title: '고단자 품새', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Black_CardImage_Low.jpg' }
+            ],
+            itfPattern: [
+                { id: 'color', title: '컬러 벨트 패턴', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' },
+                { id: 'black', title: '블랙 벨트 패턴', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' }
+            ],
+            yoga: [
+                { id: 'bodyReset', title: 'Body Reset Series', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png' },
+                { id: 'burnBuild', title: 'Burn & Build Series', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png' },
+                { id: 'calmRestore', title: 'Calm & Restore Series', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png' }
+            ],
+            dance: [
+                { id: 'street', title: '스트리트 댄스', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png' },
+                { id: 'social', title: '사교댄스', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png' },
+                { id: 'traditional', title: '전통무용', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png' }
+            ],
+            health: [
+                { id: 'weight', title: '웨이트 트레이닝', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png' },
+                { id: 'gymnastics', title: '체조', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png' },
+                { id: 'aerobics', title: '에어로빅', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png' },
+                { id: 'pilates', title: '필라테스', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png' },
+                { id: 'golf', title: '골프', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png' }
+            ]
+        };
+
+        let currentCards = [...defaultCards];
+        let currentVideo = { ...defaultVideo };
+        let currentPageCards = JSON.parse(JSON.stringify(defaultPageCards));
+        let currentStyleCards = JSON.parse(JSON.stringify(defaultStyleCards));
+        let currentPageTab = 'burn-build-yoga';
+
+        // 로그인 처리
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+            const errorDiv = document.getElementById('login-error');
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                errorDiv.classList.add('hidden');
+            } catch (error) {
+                errorDiv.textContent = '로그인 실패: ' + error.message;
+                errorDiv.classList.remove('hidden');
+            }
+        });
+
+        // 로그아웃
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            await signOut(auth);
+        });
+
+        // 인증 상태 변경 감지
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                document.getElementById('admin-email-display').textContent = user.email;
+                await loadEmailSignups();
+                await loadCards();
+                await loadVideo();
+                await loadPageCards();
+                await loadStyleCards();
+                renderCardEditors();
+                renderPreview();
+                renderPageCardEditors();
+                renderStyleCardEditors();
+            } else {
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('admin-dashboard').classList.add('hidden');
+            }
+        });
+
+        // 이메일 신청 데이터 로드
+        async function loadEmailSignups() {
+            if (!db) {
+                document.getElementById('email-list').innerHTML = '<p class="text-red-500">Firestore가 비활성화되어 있습니다.</p>';
+                return;
+            }
+
+            try {
+                const emailsRef = collection(db, 'email_signups');
+                const q = query(emailsRef, orderBy('timestamp', 'desc'));
+                const querySnapshot = await getDocs(q);
+
+                if (querySnapshot.empty) {
+                    document.getElementById('email-list').innerHTML = '<p class="text-gray-500">아직 신청한 이메일이 없습니다.</p>';
+                    return;
+                }
+
+                let tableHTML = `
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">이메일</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">신청 시간</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">출처</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">언어</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                `;
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const date = new Date(data.timestamp);
+                    const formattedDate = date.toLocaleString('ko-KR');
+                    tableHTML += `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${data.email}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formattedDate}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${data.source || 'N/A'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${data.language || 'N/A'}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML += `
+                        </tbody>
+                    </table>
+                    <p class="mt-4 text-sm text-gray-600">총 ${querySnapshot.size}개의 이메일 신청</p>
+                `;
+
+                document.getElementById('email-list').innerHTML = tableHTML;
+            } catch (error) {
+                console.error('이메일 데이터 로드 실패:', error);
+                document.getElementById('email-list').innerHTML = '<p class="text-red-500">데이터 로드 실패: ' + error.message + '</p>';
+            }
+        }
+
+        // 새로고침 버튼
+        document.getElementById('refresh-emails-btn').addEventListener('click', loadEmailSignups);
+
+        // 회원 목록 로드
+        async function loadUsers(searchTerm = null) {
+            if (!db) {
+                document.getElementById('user-list').innerHTML = '<p class="text-red-500">Firestore가 비활성화되어 있습니다.</p>';
+                return;
+            }
+
+            try {
+                const usersRef = collection(db, 'users');
+                let q;
+
+                if (searchTerm) {
+                    // 이메일 또는 UID로 검색
+                    // Firestore는 부분 문자열 검색을 지원하지 않으므로 전체 일치만 가능
+                    const docRef = doc(db, 'users', searchTerm);
+                    const docSnap = await getDoc(docRef);
+
+                    if (docSnap.exists()) {
+                        renderUserTable([{ id: docSnap.id, ...docSnap.data() }]);
+                    } else {
+                        // UID로 찾지 못했으면 이메일로 검색 시도
+                        q = query(usersRef, where('email', '==', searchTerm));
+                        const querySnapshot = await getDocs(q);
+
+                        if (querySnapshot.empty) {
+                            document.getElementById('user-list').innerHTML = '<p class="text-gray-500">검색 결과가 없습니다.</p>';
+                            // 정렬 버튼 숨기기
+                            const sortButtonsContainer = document.getElementById('sort-buttons-container');
+                            if (sortButtonsContainer) {
+                                sortButtonsContainer.style.display = 'none';
+                            }
+                        } else {
+                            const users = [];
+                            querySnapshot.forEach((doc) => {
+                                users.push({ id: doc.id, ...doc.data() });
+                            });
+                            renderUserTable(users);
+                        }
+                    }
+                } else {
+                    // 전체 회원 목록
+                    const querySnapshot = await getDocs(usersRef);
+
+                    if (querySnapshot.empty) {
+                        document.getElementById('user-list').innerHTML = '<p class="text-gray-500">등록된 회원이 없습니다.</p>';
+                        // 정렬 버튼 숨기기
+                        const sortButtonsContainer = document.getElementById('sort-buttons-container');
+                        if (sortButtonsContainer) {
+                            sortButtonsContainer.style.display = 'none';
+                        }
+                        return;
+                    }
+
+                    const users = [];
+                    querySnapshot.forEach((doc) => {
+                        users.push({ id: doc.id, ...doc.data() });
+                    });
+                    renderUserTable(users);
+                }
+            } catch (error) {
+                console.error('회원 데이터 로드 실패:', error);
+                document.getElementById('user-list').innerHTML = '<p class="text-red-500">데이터 로드 실패: ' + error.message + '</p>';
+            }
+        }
+
+        // 정렬 상태 저장
+        let currentSortOrder = 'newest'; // 'newest' 또는 'oldest'
+        let currentUsersList = []; // 현재 표시된 사용자 목록 저장
+
+        // 사용자 정렬 함수
+        function sortUsers(users, sortOrder) {
+            return users.sort((a, b) => {
+                const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+
+                if (sortOrder === 'newest') {
+                    // 최신순 (큰 값이 먼저)
+                    return dateB - dateA;
+                } else {
+                    // 오래된순 (작은 값이 먼저)
+                    return dateA - dateB;
+                }
+            });
+        }
+
+        // 회원 테이블 렌더링
+        function renderUserTable(users, sortOrder = currentSortOrder) {
+            // 현재 목록 저장
+            currentUsersList = [...users];
+            // 정렬 적용
+            const sortedUsers = sortUsers(users, sortOrder);
+            currentSortOrder = sortOrder;
+
+            // 정렬 버튼 표시
+            const sortButtonsContainer = document.getElementById('sort-buttons-container');
+            if (sortButtonsContainer) {
+                sortButtonsContainer.style.display = 'flex';
+            }
+
+            let tableHTML = `
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">UID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">이메일</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">이름</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">가입일</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">쿠폰</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">쿠폰상태</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">작업</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+            `;
+
+            sortedUsers.forEach((user) => {
+                const createdAt = user.createdAt ? new Date(user.createdAt).toLocaleString('ko-KR') : 'N/A';
+                const couponCount = user.coupons ? Object.keys(user.coupons).length : 0;
+
+                // 쿠폰 상태 표시
+                let couponStatusHTML = '';
+                if (user.couponStatus) {
+                    // 필터링된 결과인 경우
+                    if (user.couponStatus === '사용') {
+                        couponStatusHTML = '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">사용</span>';
+                    } else if (user.couponStatus === '미사용') {
+                        couponStatusHTML = '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-orange-100 text-orange-800">미사용</span>';
+                    } else if (user.couponStatus === '쿠폰없음') {
+                        couponStatusHTML = '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">쿠폰없음</span>';
+                    }
+                } else {
+                    // 일반 목록인 경우 쿠폰 개수로 판단
+                    if (couponCount === 0) {
+                        couponStatusHTML = '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">쿠폰없음</span>';
+                    } else {
+                        couponStatusHTML = '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">확인필요</span>';
+                    }
+                }
+
+                tableHTML += `
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-mono text-xs">${user.id}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${user.email || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${user.displayName || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${createdAt}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${couponCount}개</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${couponStatusHTML}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <button onclick="viewUserCoupons('${user.id}')"
+                                    class="text-blue-600 hover:text-blue-900 mr-3">쿠폰보기</button>
+                            <button onclick="deleteUserAccount('${user.id}', '${user.email}')"
+                                    class="text-red-600 hover:text-red-900">탈퇴</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+                <p class="mt-4 text-sm text-gray-600">총 ${users.length}명의 회원</p>
+            `;
+
+            document.getElementById('user-list').innerHTML = tableHTML;
+        }
+
+        // 쿠폰 보기 함수
+        window.viewUserCoupons = async function(userId) {
+            if (!db) {
+                alert('Firestore가 비활성화되어 있습니다.');
+                return;
+            }
+
+            try {
+                const couponsRef = collection(db, 'users', userId, 'coupons');
+                const querySnapshot = await getDocs(couponsRef);
+
+                if (querySnapshot.empty) {
+                    alert('이 사용자는 쿠폰이 없습니다.');
+                    return;
+                }
+
+                let couponList = '사용자 쿠폰 목록:\n\n';
+                querySnapshot.forEach((doc) => {
+                    const coupon = doc.data();
+                    const status = coupon.used ? '사용됨' : '미사용';
+                    const usedAt = coupon.usedAt ? new Date(coupon.usedAt).toLocaleString('ko-KR') : '-';
+                    couponList += `쿠폰코드: ${doc.id}\n상태: ${status}\n사용일시: ${usedAt}\n\n`;
+                });
+
+                alert(couponList);
+            } catch (error) {
+                console.error('쿠폰 로드 실패:', error);
+                alert('쿠폰 로드 실패: ' + error.message);
+            }
+        };
+
+        // 회원 탈퇴 함수
+        window.deleteUserAccount = async function(userId, userEmail) {
+            const confirmed = confirm(`정말로 ${userEmail} (${userId}) 계정을 삭제하시겠습니까?\n\n⚠️ 이 작업은 되돌릴 수 없습니다.\n⚠️ Firestore의 사용자 데이터만 삭제됩니다.\n⚠️ Firebase Authentication의 계정은 Firebase Console에서 별도로 삭제해야 합니다.`);
+
+            if (!confirmed) return;
+
+            try {
+                // Firestore에서 사용자 문서 삭제 (서브컬렉션은 자동으로 삭제되지 않음)
+                // 먼저 쿠폰 서브컬렉션 삭제
+                const couponsRef = collection(db, 'users', userId, 'coupons');
+                const couponsSnapshot = await getDocs(couponsRef);
+
+                const deletePromises = [];
+                couponsSnapshot.forEach((couponDoc) => {
+                    deletePromises.push(deleteDoc(doc(db, 'users', userId, 'coupons', couponDoc.id)));
+                });
+
+                await Promise.all(deletePromises);
+
+                // 사용자 문서 삭제
+                await deleteDoc(doc(db, 'users', userId));
+
+                alert('사용자 데이터가 Firestore에서 삭제되었습니다.\n\nFirebase Authentication의 계정을 삭제하려면 Firebase Console에서 직접 삭제해야 합니다.');
+
+                // 목록 새로고침
+                loadUsers();
+            } catch (error) {
+                console.error('사용자 삭제 실패:', error);
+                alert('사용자 삭제 실패: ' + error.message);
+            }
+        };
+
+        // 검색 버튼 이벤트
+        document.getElementById('search-user-btn').addEventListener('click', () => {
+            const searchTerm = document.getElementById('user-search-input').value.trim();
+            if (searchTerm) {
+                loadUsers(searchTerm);
+            } else {
+                alert('검색어를 입력하세요.');
+            }
+        });
+
+        // 엔터키로 검색
+        document.getElementById('user-search-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('search-user-btn').click();
+            }
+        });
+
+        // 전체보기 버튼
+        document.getElementById('show-all-users-btn').addEventListener('click', () => {
+            document.getElementById('user-search-input').value = '';
+            loadUsers();
+        });
+
+        // 회원 목록 새로고침
+        document.getElementById('refresh-users-btn').addEventListener('click', () => {
+            const searchTerm = document.getElementById('user-search-input').value.trim();
+            loadUsers(searchTerm || null);
+        });
+
+        // 쿠폰 사용 여부로 회원 필터링
+        async function loadUsersByCouponStatus(used) {
+            if (!db) {
+                document.getElementById('user-list').innerHTML = '<p class="text-red-500">Firestore가 비활성화되어 있습니다.</p>';
+                return;
+            }
+
+            try {
+                document.getElementById('user-list').innerHTML = '<p class="text-gray-500">데이터를 불러오는 중...</p>';
+
+                const usersRef = collection(db, 'users');
+                const querySnapshot = await getDocs(usersRef);
+
+                if (querySnapshot.empty) {
+                    document.getElementById('user-list').innerHTML = '<p class="text-gray-500">등록된 회원이 없습니다.</p>';
+                    return;
+                }
+
+                const filteredUsers = [];
+
+                // 각 사용자의 쿠폰 서브컬렉션 확인
+                for (const userDoc of querySnapshot.docs) {
+                    const userId = userDoc.id;
+                    const userData = userDoc.data();
+
+                    const couponsRef = collection(db, 'users', userId, 'coupons');
+                    const couponsSnapshot = await getDocs(couponsRef);
+
+                    let hasUsedCoupon = false;
+                    let hasCoupon = !couponsSnapshot.empty;
+
+                    // 쿠폰이 있는 경우 사용 여부 확인
+                    if (hasCoupon) {
+                        couponsSnapshot.forEach((couponDoc) => {
+                            const couponData = couponDoc.data();
+                            if (couponData.used === true) {
+                                hasUsedCoupon = true;
+                            }
+                        });
+                    }
+
+                    // 필터 조건에 맞는 사용자만 추가
+                    if (used && hasUsedCoupon) {
+                        // 쿠폰 사용한 회원
+                        filteredUsers.push({
+                            id: userId,
+                            ...userData,
+                            couponStatus: '사용'
+                        });
+                    } else if (!used && hasCoupon && !hasUsedCoupon) {
+                        // 쿠폰은 있지만 사용하지 않은 회원
+                        filteredUsers.push({
+                            id: userId,
+                            ...userData,
+                            couponStatus: '미사용'
+                        });
+                    } else if (!used && !hasCoupon) {
+                        // 쿠폰이 아예 없는 회원도 미사용으로 포함
+                        filteredUsers.push({
+                            id: userId,
+                            ...userData,
+                            couponStatus: '쿠폰없음'
+                        });
+                    }
+                }
+
+                if (filteredUsers.length === 0) {
+                    const statusText = used ? '쿠폰을 사용한' : '쿠폰을 사용하지 않은';
+                    document.getElementById('user-list').innerHTML = `<p class="text-gray-500">${statusText} 회원이 없습니다.</p>`;
+                    // 정렬 버튼 숨기기
+                    const sortButtonsContainer = document.getElementById('sort-buttons-container');
+                    if (sortButtonsContainer) {
+                        sortButtonsContainer.style.display = 'none';
+                    }
+                } else {
+                    renderUserTable(filteredUsers);
+                }
+            } catch (error) {
+                console.error('회원 필터링 실패:', error);
+                document.getElementById('user-list').innerHTML = '<p class="text-red-500">데이터 로드 실패: ' + error.message + '</p>';
+                // 정렬 버튼 숨기기
+                const sortButtonsContainer = document.getElementById('sort-buttons-container');
+                if (sortButtonsContainer) {
+                    sortButtonsContainer.style.display = 'none';
+                }
+            }
+        }
+
+        // 쿠폰 사용 회원 필터 버튼
+        document.getElementById('filter-coupon-used-btn').addEventListener('click', () => {
+            document.getElementById('user-search-input').value = '';
+            loadUsersByCouponStatus(true);
+        });
+
+        // 쿠폰 미사용 회원 필터 버튼
+        document.getElementById('filter-coupon-unused-btn').addEventListener('click', () => {
+            document.getElementById('user-search-input').value = '';
+            loadUsersByCouponStatus(false);
+        });
+
+        // 정렬 버튼 이벤트
+        document.getElementById('sort-newest-btn').addEventListener('click', () => {
+            if (currentUsersList.length > 0) {
+                renderUserTable(currentUsersList, 'newest');
+            }
+        });
+
+        document.getElementById('sort-oldest-btn').addEventListener('click', () => {
+            if (currentUsersList.length > 0) {
+                renderUserTable(currentUsersList, 'oldest');
+            }
+        });
+
+        // Firestore에서 카드 데이터 로드
+        async function loadCards() {
+            if (!db) {
+                console.warn('Firestore가 비활성화되어 기본 데이터를 사용합니다.');
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'settings', 'contentCards');
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    currentCards = docSnap.data().cards || defaultCards;
+                } else {
+                    currentCards = [...defaultCards];
+                }
+            } catch (error) {
+                console.warn('카드 로드 실패, 기본 데이터 사용:', error);
+                currentCards = [...defaultCards];
+            }
+        }
+
+        // Firestore에서 영상 데이터 로드
+        async function loadVideo() {
+            if (!db) {
+                console.warn('Firestore가 비활성화되어 기본 데이터를 사용합니다.');
+                updateVideoForm();
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'settings', 'videoSettings');
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    currentVideo = docSnap.data();
+                } else {
+                    currentVideo = { ...defaultVideo };
+                }
+            } catch (error) {
+                console.warn('영상 로드 실패, 기본 데이터 사용:', error);
+                currentVideo = { ...defaultVideo };
+            }
+
+            updateVideoForm();
+        }
+
+        // 영상 폼 업데이트
+        function updateVideoForm() {
+            document.getElementById('video-url').value = currentVideo.url || '';
+            document.getElementById('video-title').value = currentVideo.title || '';
+            document.getElementById('video-description').value = currentVideo.description || '';
+            document.getElementById('video-preview').src = currentVideo.url || '';
+        }
+
+        // 카드 에디터 렌더링
+        function renderCardEditors() {
+            const container = document.getElementById('card-editors');
+            container.innerHTML = '';
+
+            currentCards.forEach((card, index) => {
+                const dropZoneId = `main-drop-zone-${index}`;
+                const fileInputId = `main-file-input-${index}`;
+                const editorHTML = `
+                    <div class="card-editor">
+                        <h3 class="text-lg font-bold mb-4">${card.title}</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">이미지 업로드</label>
+                                <div id="${dropZoneId}"
+                                     class="drop-zone mb-4"
+                                     data-card-index="${index}">
+                                    <input type="file"
+                                           id="${fileInputId}"
+                                           accept="image/*"
+                                           style="display: none;"
+                                           data-card-index="${index}">
+                                    <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600">드래그 앤 드롭 또는 클릭하여 이미지 업로드</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG, GIF (최대 5MB)</p>
+                                </div>
+                                <label class="block text-sm font-medium mb-2">또는 이미지 URL 입력</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="imageUrl"
+                                       value="${card.imageUrl}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                <div class="mt-2">
+                                    <label class="block text-sm font-medium mb-2">미리보기</label>
+                                    <img src="${card.imageUrl}" alt="${card.title}" class="preview-image border rounded">
+                                    <p class="text-xs text-gray-500 mt-2 break-all">${card.imageUrl}</p>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">설명 1</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="description"
+                                       data-desc-index="0"
+                                       value="${card.description[0]}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2">설명 2</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="description"
+                                       data-desc-index="1"
+                                       value="${card.description[1]}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2">설명 3</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="description"
+                                       data-desc-index="2"
+                                       value="${card.description[2]}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2">버튼 텍스트</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="buttonText"
+                                       value="${card.buttonText}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', editorHTML);
+            });
+
+            // 입력 이벤트 리스너 추가
+            document.querySelectorAll('.card-input').forEach(input => {
+                input.addEventListener('input', handleInputChange);
+            });
+
+            // 드래그앤드롭 이벤트 리스너 추가
+            document.querySelectorAll('[id^="main-drop-zone-"]').forEach(dropZone => {
+                const index = parseInt(dropZone.dataset.cardIndex);
+                const fileInput = dropZone.querySelector('input[type="file"]');
+
+                // 클릭으로 파일 선택
+                dropZone.addEventListener('click', () => {
+                    fileInput.click();
+                });
+
+                // 파일 선택 시
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        handleMainCardImageUpload(file, index);
+                    }
+                });
+
+                // 드래그 이벤트
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('drag-over');
+                });
+
+                dropZone.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('drag-over');
+                });
+
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('drag-over');
+
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('image/')) {
+                        handleMainCardImageUpload(file, index);
+                    } else {
+                        alert('이미지 파일만 업로드 가능합니다.');
+                    }
+                });
+            });
+        }
+
+        // 메인 카드 이미지 업로드 처리
+        async function handleMainCardImageUpload(file, index) {
+            // 파일 크기 체크 (5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('파일 크기는 5MB 이하여야 합니다.');
+                return;
+            }
+
+            // 드롭존 찾기
+            const dropZone = document.querySelector(`#main-drop-zone-${index}`);
+            if (!dropZone) return;
+
+            try {
+                dropZone.classList.add('uploading');
+                dropZone.innerHTML = '<p class="text-blue-500">업로드 중...</p>';
+
+                // 이전 이미지 URL 저장
+                const oldImageUrl = currentCards[index].imageUrl;
+
+                // Firebase Storage에 업로드
+                const timestamp = Date.now();
+                const fileName = `main-cards/${currentCards[index].id}/${timestamp}_${file.name}`;
+                const storageRef = ref(storage, fileName);
+
+                // 파일 업로드
+                const snapshot = await uploadBytes(storageRef, file);
+                console.log('업로드 완료:', snapshot);
+
+                // 다운로드 URL 가져오기
+                const downloadURL = await getDownloadURL(snapshot.ref);
+                console.log('다운로드 URL:', downloadURL);
+
+                // 이전 이미지 삭제
+                await deleteOldMainCardImage(oldImageUrl);
+
+                // currentCards 업데이트
+                currentCards[index].imageUrl = downloadURL;
+
+                // UI 업데이트
+                updateMainCardImageUI(index, downloadURL);
+
+                // 미리보기 업데이트
+                renderPreview();
+
+                alert('이미지 업로드 성공!');
+            } catch (error) {
+                console.error('이미지 업로드 실패:', error);
+                alert('이미지 업로드 실패: ' + error.message);
+            } finally {
+                // 드롭존 원래대로 복구
+                renderCardEditors();
+            }
+        }
+
+        // 이전 메인 카드 이미지 삭제
+        async function deleteOldMainCardImage(imageUrl) {
+            if (!imageUrl || !storage) return;
+
+            try {
+                // Firebase Storage URL인지 확인
+                if (imageUrl.includes('firebasestorage.googleapis.com')) {
+                    // URL에서 파일 경로 추출
+                    const decodedUrl = decodeURIComponent(imageUrl);
+                    const pathMatch = decodedUrl.match(/\/o\/(.+?)\?/);
+
+                    if (pathMatch && pathMatch[1]) {
+                        const filePath = pathMatch[1];
+                        const fileRef = ref(storage, filePath);
+
+                        await deleteObject(fileRef);
+                        console.log('이전 이미지 삭제 완료:', filePath);
+                    }
+                }
+            } catch (error) {
+                // 파일이 없거나 삭제 권한이 없는 경우 무시
+                console.warn('이전 이미지 삭제 실패 (무시됨):', error.message);
+            }
+        }
+
+        // 메인 카드 이미지 UI 업데이트
+        function updateMainCardImageUI(index, imageUrl) {
+            // URL 입력창 업데이트
+            const input = document.querySelector(`input.card-input[data-card-index="${index}"][data-field="imageUrl"]`);
+            if (input) {
+                input.value = imageUrl;
+            }
+
+            // 미리보기 이미지 업데이트
+            const cardEditor = input?.closest('.card-editor');
+            if (cardEditor) {
+                const previewImg = cardEditor.querySelector('.preview-image');
+                const urlText = cardEditor.querySelector('.text-xs.text-gray-500.break-all');
+                if (previewImg) {
+                    previewImg.src = imageUrl;
+                }
+                if (urlText) {
+                    urlText.textContent = imageUrl;
+                }
+            }
+        }
+
+        // 입력 변경 처리
+        function handleInputChange(e) {
+            const index = parseInt(e.target.dataset.cardIndex);
+            const field = e.target.dataset.field;
+            const value = e.target.value;
+
+            if (field === 'description') {
+                const descIndex = parseInt(e.target.dataset.descIndex);
+                currentCards[index].description[descIndex] = value;
+            } else {
+                currentCards[index][field] = value;
+            }
+
+            renderPreview();
+        }
+
+        // 미리보기 렌더링
+        function renderPreview() {
+            const container = document.getElementById('preview-section');
+            if (!container) return; // 컨테이너가 없으면 종료
+
+            container.innerHTML = '';
+
+            currentCards.forEach(card => {
+                const cardHTML = `
+                    <div class="bg-white rounded-xl shadow-lg p-4">
+                        <div class="aspect-video bg-gray-200 rounded-lg mb-4 flex items-center justify-center overflow-hidden">
+                            <img src="${card.imageUrl}" alt="${card.title}" class="w-full h-full object-contain">
+                        </div>
+                        <h3 class="text-xl font-bold text-center mb-2">${card.title}</h3>
+                        <div class="text-sm text-gray-700 text-center space-y-1 mb-4">
+                            ${card.description.map(desc => `<p>${desc}</p>`).join('')}
+                        </div>
+                        <button class="w-full bg-yellow-400 text-black font-semibold py-2 rounded-lg">
+                            ${card.buttonText}
+                        </button>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', cardHTML);
+            });
+        }
+
+        // 영상 URL 입력시 실시간 미리보기 업데이트 및 자동 수정
+        document.getElementById('video-url').addEventListener('input', (e) => {
+            let url = e.target.value;
+
+            // YouTube URL 자동 수정
+            if (url.includes('youtube.com') || url.includes('youtu.be')) {
+                // youtube.com/embed/VIDEO_ID -> www.youtube.com/embed/VIDEO_ID
+                if (url.includes('youtube.com/embed/') && !url.includes('www.youtube.com')) {
+                    url = url.replace('youtube.com/embed/', 'www.youtube.com/embed/');
+                }
+                // youtube.com/watch?v=VIDEO_ID -> www.youtube.com/embed/VIDEO_ID
+                else if (url.includes('youtube.com/watch?v=')) {
+                    const videoId = url.split('v=')[1]?.split('&')[0];
+                    if (videoId) {
+                        url = `https://www.youtube.com/embed/${videoId}`;
+                    }
+                }
+                // youtu.be/VIDEO_ID -> www.youtube.com/embed/VIDEO_ID
+                else if (url.includes('youtu.be/')) {
+                    const videoId = url.split('youtu.be/')[1]?.split('?')[0];
+                    if (videoId) {
+                        url = `https://www.youtube.com/embed/${videoId}`;
+                    }
+                }
+
+                // 자동 수정된 경우 입력창 업데이트
+                if (url !== e.target.value) {
+                    e.target.value = url;
+                }
+            }
+
+            document.getElementById('video-preview').src = url;
+        });
+
+        // 영상 저장
+        document.getElementById('save-video-btn').addEventListener('click', async () => {
+            if (!db) {
+                alert('Firestore가 비활성화되어 있습니다. Firebase Console에서 Firestore를 활성화해주세요.');
+                return;
+            }
+
+            // 현재 입력값 가져오기
+            currentVideo = {
+                url: document.getElementById('video-url').value,
+                title: document.getElementById('video-title').value,
+                description: document.getElementById('video-description').value
+            };
+
+            try {
+                const docRef = doc(db, 'settings', 'videoSettings');
+                await setDoc(docRef, {
+                    ...currentVideo,
+                    updatedAt: new Date().toISOString()
+                });
+                alert('영상 정보가 저장되었습니다!');
+
+                // 로컬스토리지에도 백업
+                localStorage.setItem('stepmaster_video', JSON.stringify(currentVideo));
+            } catch (error) {
+                console.error('영상 저장 실패:', error);
+                alert('영상 저장 실패: ' + error.message);
+            }
+        });
+
+        // 전체 저장
+        document.getElementById('save-all-btn').addEventListener('click', async () => {
+            if (!db) {
+                alert('Firestore가 비활성화되어 있습니다. Firebase Console에서 Firestore를 활성화해주세요.');
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'settings', 'contentCards');
+                await setDoc(docRef, {
+                    cards: currentCards,
+                    updatedAt: new Date().toISOString()
+                });
+                alert('저장되었습니다!');
+
+                // 로컬스토리지에도 백업
+                localStorage.setItem('stepmaster_cards', JSON.stringify(currentCards));
+            } catch (error) {
+                console.error('저장 실패:', error);
+                alert('저장 실패: ' + error.message);
+            }
+        });
+
+        // 페이지별 콘텐츠 카드 로드
+        async function loadPageCards() {
+            if (!db) {
+                console.warn('Firestore가 비활성화되어 기본 데이터를 사용합니다.');
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'settings', 'pageCards');
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    currentPageCards = docSnap.data().cards || defaultPageCards;
+                } else {
+                    currentPageCards = JSON.parse(JSON.stringify(defaultPageCards));
+                }
+            } catch (error) {
+                console.warn('페이지 카드 로드 실패, 기본 데이터 사용:', error);
+                currentPageCards = JSON.parse(JSON.stringify(defaultPageCards));
+            }
+        }
+
+        // 스타일 선택 카드 로드
+        async function loadStyleCards() {
+            if (!db) {
+                console.warn('Firestore가 비활성화되어 기본 데이터를 사용합니다.');
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'settings', 'styleCards');
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    currentStyleCards = docSnap.data().cards || defaultStyleCards;
+                } else {
+                    currentStyleCards = JSON.parse(JSON.stringify(defaultStyleCards));
+                }
+            } catch (error) {
+                console.warn('스타일 카드 로드 실패, 기본 데이터 사용:', error);
+                currentStyleCards = JSON.parse(JSON.stringify(defaultStyleCards));
+            }
+        }
+
+        // 스타일 카드 에디터 렌더링
+        function renderStyleCardEditors() {
+            const container = document.getElementById('style-card-editors');
+            container.innerHTML = '';
+
+            const categories = [
+                { key: 'taekwondo', name: '태권도 스타일' },
+                { key: 'wtPoomsae', name: 'WT 품새 종류' },
+                { key: 'itfPattern', name: 'ITF 패턴 종류' },
+                { key: 'yoga', name: '요가 스타일' },
+                { key: 'dance', name: '댄스 스타일' },
+                { key: 'health', name: '헬스 스타일' }
+            ];
+
+            categories.forEach(category => {
+                const cards = currentStyleCards[category.key];
+                let editorHTML = `
+                    <div class="card-editor">
+                        <h3 class="text-lg font-bold mb-4">${category.name}</h3>
+                        <div class="space-y-4">
+                `;
+
+                cards.forEach((card, index) => {
+                    const dropZoneId = `drop-zone-${category.key}-${index}`;
+                    const fileInputId = `file-input-${category.key}-${index}`;
+                    editorHTML += `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">${card.title} - 이미지 업로드</label>
+                                <div id="${dropZoneId}"
+                                     class="drop-zone mb-4"
+                                     data-category="${category.key}"
+                                     data-index="${index}">
+                                    <input type="file"
+                                           id="${fileInputId}"
+                                           accept="image/*"
+                                           style="display: none;"
+                                           data-category="${category.key}"
+                                           data-index="${index}">
+                                    <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600">드래그 앤 드롭 또는 클릭하여 이미지 업로드</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG, GIF (최대 5MB)</p>
+                                </div>
+                                <label class="block text-sm font-medium mb-2">또는 이미지 URL 입력</label>
+                                <input type="text"
+                                       data-category="${category.key}"
+                                       data-index="${index}"
+                                       value="${card.imageUrl}"
+                                       class="style-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                                       placeholder="https://example.com/image.png">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">미리보기</label>
+                                <img src="${card.imageUrl}" alt="${card.title}" class="preview-image border rounded">
+                                <p class="text-xs text-gray-500 mt-2 break-all">${card.imageUrl}</p>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                editorHTML += `
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', editorHTML);
+            });
+
+            // 입력 이벤트 리스너 추가
+            document.querySelectorAll('.style-card-input').forEach(input => {
+                input.addEventListener('input', handleStyleCardInputChange);
+            });
+
+            // 드래그앤드롭 이벤트 리스너 추가
+            document.querySelectorAll('.drop-zone').forEach(dropZone => {
+                const category = dropZone.dataset.category;
+                const index = dropZone.dataset.index;
+                const fileInput = dropZone.querySelector('input[type="file"]');
+
+                // 클릭으로 파일 선택
+                dropZone.addEventListener('click', () => {
+                    fileInput.click();
+                });
+
+                // 파일 선택 시
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        handleImageUpload(file, category, index);
+                    }
+                });
+
+                // 드래그 이벤트
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('drag-over');
+                });
+
+                dropZone.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('drag-over');
+                });
+
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('drag-over');
+
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('image/')) {
+                        handleImageUpload(file, category, index);
+                    } else {
+                        alert('이미지 파일만 업로드 가능합니다.');
+                    }
+                });
+            });
+        }
+
+        // 이전 이미지 삭제
+        async function deleteOldImage(imageUrl) {
+            if (!imageUrl || !storage) return;
+
+            try {
+                // Firebase Storage URL인지 확인
+                if (imageUrl.includes('firebasestorage.googleapis.com')) {
+                    // URL에서 파일 경로 추출
+                    const decodedUrl = decodeURIComponent(imageUrl);
+                    const pathMatch = decodedUrl.match(/\/o\/(.+?)\?/);
+
+                    if (pathMatch && pathMatch[1]) {
+                        const filePath = pathMatch[1];
+                        const fileRef = ref(storage, filePath);
+
+                        await deleteObject(fileRef);
+                        console.log('이전 이미지 삭제 완료:', filePath);
+                    }
+                }
+            } catch (error) {
+                // 파일이 없거나 삭제 권한이 없는 경우 무시
+                console.warn('이전 이미지 삭제 실패 (무시됨):', error.message);
+            }
+        }
+
+        // 이미지 업로드 처리
+        async function handleImageUpload(file, category, index) {
+            // 파일 크기 체크 (5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('파일 크기는 5MB 이하여야 합니다.');
+                return;
+            }
+
+            // 드롭존 찾기
+            const dropZone = document.querySelector(`#drop-zone-${category}-${index}`);
+            if (!dropZone) return;
+
+            try {
+                dropZone.classList.add('uploading');
+                dropZone.innerHTML = '<p class="text-blue-500">업로드 중...</p>';
+
+                // 이전 이미지 URL 저장
+                const oldImageUrl = currentStyleCards[category][index].imageUrl;
+
+                // Firebase Storage에 업로드
+                const timestamp = Date.now();
+                const fileName = `style-cards/${category}/${timestamp}_${file.name}`;
+                const storageRef = ref(storage, fileName);
+
+                // 파일 업로드
+                const snapshot = await uploadBytes(storageRef, file);
+                console.log('업로드 완료:', snapshot);
+
+                // 다운로드 URL 가져오기
+                const downloadURL = await getDownloadURL(snapshot.ref);
+                console.log('다운로드 URL:', downloadURL);
+
+                // 이전 이미지 삭제
+                await deleteOldImage(oldImageUrl);
+
+                // currentStyleCards 업데이트
+                currentStyleCards[category][index].imageUrl = downloadURL;
+
+                // UI 업데이트
+                updateCardImageUI(category, index, downloadURL);
+
+                alert('이미지 업로드 성공!');
+            } catch (error) {
+                console.error('이미지 업로드 실패:', error);
+                alert('이미지 업로드 실패: ' + error.message);
+            } finally {
+                // 드롭존 원래대로 복구
+                renderStyleCardEditors();
+            }
+        }
+
+        // 카드 이미지 UI 업데이트
+        function updateCardImageUI(category, index, imageUrl) {
+            // URL 입력창 업데이트
+            const input = document.querySelector(`input.style-card-input[data-category="${category}"][data-index="${index}"]`);
+            if (input) {
+                input.value = imageUrl;
+            }
+
+            // 미리보기 이미지 업데이트
+            const gridContainer = input?.parentElement?.parentElement;
+            if (gridContainer) {
+                const previewImg = gridContainer.querySelector('.preview-image');
+                const urlText = gridContainer.querySelector('.text-xs.text-gray-500.break-all');
+                if (previewImg) {
+                    previewImg.src = imageUrl;
+                }
+                if (urlText) {
+                    urlText.textContent = imageUrl;
+                }
+            }
+        }
+
+        // 스타일 카드 입력 변경 처리
+        function handleStyleCardInputChange(e) {
+            const category = e.target.dataset.category;
+            const index = parseInt(e.target.dataset.index);
+            const value = e.target.value;
+
+            currentStyleCards[category][index].imageUrl = value;
+
+            // 미리보기 이미지 업데이트
+            // input의 부모 div -> grid 컨테이너 -> 두 번째 자식 div -> img
+            const gridContainer = e.target.parentElement.parentElement;
+            const previewImg = gridContainer.querySelector('.preview-image');
+            const urlText = gridContainer.querySelector('.text-xs.text-gray-500.break-all');
+            if (previewImg) {
+                previewImg.src = value;
+                console.log('미리보기 이미지 업데이트:', value);
+            }
+            if (urlText) {
+                urlText.textContent = value;
+            }
+        }
+
+        // 스타일 카드 저장
+        document.getElementById('save-style-cards-btn').addEventListener('click', async () => {
+            if (!db) {
+                alert('Firestore가 비활성화되어 있습니다. Firebase Console에서 Firestore를 활성화해주세요.');
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'settings', 'styleCards');
+                await setDoc(docRef, {
+                    cards: currentStyleCards,
+                    updatedAt: new Date().toISOString()
+                });
+                alert('스타일 카드가 저장되었습니다!');
+
+                // 로컬스토리지에도 백업
+                localStorage.setItem('stepmaster_style_cards', JSON.stringify(currentStyleCards));
+            } catch (error) {
+                console.error('스타일 카드 저장 실패:', error);
+                alert('스타일 카드 저장 실패: ' + error.message);
+            }
+        });
+
+        // 페이지 카드 에디터 렌더링
+        function renderPageCardEditors() {
+            const container = document.getElementById('page-card-editors');
+            const cards = currentPageCards[currentPageTab] || [];
+            container.innerHTML = '';
+
+            if (cards.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">이 페이지에는 아직 카드가 없습니다.</p>';
+                return;
+            }
+
+            cards.forEach((card, index) => {
+                const dropZoneId = `page-drop-zone-${currentPageTab}-${index}`;
+                const fileInputId = `page-file-input-${currentPageTab}-${index}`;
+                const editorHTML = `
+                    <div class="card-editor">
+                        <h3 class="text-lg font-bold mb-4">카드 ${index + 1}</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">제목</label>
+                                <input type="text"
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="title"
+                                       value="${card.title || ''}"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2">이미지 업로드</label>
+                                <div id="${dropZoneId}"
+                                     class="drop-zone mb-4"
+                                     data-page-id="${currentPageTab}"
+                                     data-card-index="${index}">
+                                    <input type="file"
+                                           id="${fileInputId}"
+                                           accept="image/*"
+                                           style="display: none;"
+                                           data-page-id="${currentPageTab}"
+                                           data-card-index="${index}">
+                                    <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600">드래그 앤 드롭 또는 클릭하여 이미지 업로드</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG, GIF (최대 5MB)</p>
+                                </div>
+
+                                <label class="block text-sm font-medium mb-2">또는 이미지 URL 입력</label>
+                                <input type="text"
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="imageUrl"
+                                       value="${card.imageUrl || ''}"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2">설명</label>
+                                <textarea
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="description"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                                       rows="3">${card.description || ''}</textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">미리보기</label>
+                                <div class="border rounded-lg p-4 bg-gray-50">
+                                    <img src="${card.imageUrl || ''}" alt="${card.title || ''}" class="preview-image mb-2 border rounded">
+                                    <h4 class="font-bold text-gray-800">${card.title || ''}</h4>
+                                    <p class="text-sm text-gray-600 mt-2">${card.description || ''}</p>
+                                    <p class="text-xs text-gray-500 mt-2 break-all">${card.imageUrl || ''}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', editorHTML);
+            });
+
+            // 입력 이벤트 리스너 추가
+            document.querySelectorAll('.page-card-input').forEach(input => {
+                input.addEventListener('input', handlePageCardInputChange);
+            });
+
+            // 드래그앤드롭 이벤트 리스너 추가
+            document.querySelectorAll('[id^="page-drop-zone-"]').forEach(dropZone => {
+                const pageId = dropZone.dataset.pageId;
+                const index = parseInt(dropZone.dataset.cardIndex);
+                const fileInput = dropZone.querySelector('input[type="file"]');
+
+                if (!fileInput) {
+                    console.error('File input not found for drop zone:', dropZone.id);
+                    return;
+                }
+
+                console.log('Setting up drop zone:', dropZone.id, 'for page:', pageId, 'index:', index);
+
+                // 클릭으로 파일 선택
+                dropZone.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    console.log('Drop zone clicked:', dropZone.id);
+                    fileInput.click();
+                });
+
+                // 파일 선택 시
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    console.log('File selected:', file?.name);
+                    if (file) {
+                        handlePageCardImageUpload(file, pageId, index);
+                    }
+                });
+
+                // 드래그 이벤트
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drag-over');
+                });
+
+                dropZone.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drag-over');
+                });
+
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drag-over');
+
+                    const file = e.dataTransfer.files[0];
+                    console.log('File dropped:', file?.name);
+                    if (file && file.type.startsWith('image/')) {
+                        handlePageCardImageUpload(file, pageId, index);
+                    } else {
+                        alert('이미지 파일만 업로드 가능합니다.');
+                    }
+                });
+            });
+        }
+
+        // 페이지 카드 입력 변경 처리
+        function handlePageCardInputChange(e) {
+            const pageId = e.target.dataset.pageId;
+            const index = parseInt(e.target.dataset.cardIndex);
+            const field = e.target.dataset.field;
+            const value = e.target.value;
+
+            if (currentPageCards[pageId] && currentPageCards[pageId][index]) {
+                currentPageCards[pageId][index][field] = value;
+
+                // 미리보기 업데이트
+                const cardEditor = e.target.closest('.card-editor');
+                if (cardEditor) {
+                    const previewContainer = cardEditor.querySelector('.bg-gray-50');
+                    if (previewContainer) {
+                        const img = previewContainer.querySelector('img');
+                        const title = previewContainer.querySelector('h4');
+                        const desc = previewContainer.querySelector('p.text-sm');
+
+                        const currentCard = currentPageCards[pageId][index];
+                        if (img) img.src = currentCard.imageUrl || '';
+                        if (title) title.textContent = currentCard.title || '';
+                        if (desc) desc.textContent = currentCard.description || '';
+                    }
+                }
+            }
+        }
+
+        // 페이지 카드 이미지 업로드 처리
+        async function handlePageCardImageUpload(file, pageId, index) {
+            // 파일 크기 체크 (5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('파일 크기는 5MB 이하여야 합니다.');
+                return;
+            }
+
+            // 드롭존 찾기
+            const dropZone = document.querySelector(`#page-drop-zone-${pageId}-${index}`);
+            if (!dropZone) return;
+
+            try {
+                dropZone.classList.add('uploading');
+                dropZone.innerHTML = '<p class="text-blue-500">업로드 중...</p>';
+
+                // 이전 이미지 URL 저장
+                const oldImageUrl = currentPageCards[pageId][index].imageUrl;
+
+                // Firebase Storage에 업로드
+                const timestamp = Date.now();
+                const fileName = `page-cards/${pageId}/${index}/${timestamp}_${file.name}`;
+                const storageRef = ref(storage, fileName);
+
+                // 파일 업로드
+                const snapshot = await uploadBytes(storageRef, file);
+                console.log('업로드 완료:', snapshot);
+
+                // 다운로드 URL 가져오기
+                const downloadURL = await getDownloadURL(snapshot.ref);
+                console.log('다운로드 URL:', downloadURL);
+
+                // 이전 이미지 삭제
+                await deleteOldPageCardImage(oldImageUrl);
+
+                // currentPageCards 업데이트
+                currentPageCards[pageId][index].imageUrl = downloadURL;
+
+                // UI 업데이트
+                updatePageCardImageUI(pageId, index, downloadURL);
+
+                alert('이미지 업로드 성공!');
+            } catch (error) {
+                console.error('이미지 업로드 실패:', error);
+                alert('이미지 업로드 실패: ' + error.message);
+            } finally {
+                // 드롭존 원래대로 복구
+                renderPageCardEditors();
+            }
+        }
+
+        // 이전 페이지 카드 이미지 삭제
+        async function deleteOldPageCardImage(imageUrl) {
+            if (!imageUrl || !storage) return;
+
+            try {
+                // Firebase Storage URL인지 확인
+                if (imageUrl.includes('firebasestorage.googleapis.com')) {
+                    // URL에서 파일 경로 추출
+                    const decodedUrl = decodeURIComponent(imageUrl);
+                    const pathMatch = decodedUrl.match(/\/o\/(.+?)\?/);
+
+                    if (pathMatch && pathMatch[1]) {
+                        const filePath = pathMatch[1];
+                        const fileRef = ref(storage, filePath);
+
+                        await deleteObject(fileRef);
+                        console.log('이전 이미지 삭제 완료:', filePath);
+                    }
+                }
+            } catch (error) {
+                // 파일이 없거나 삭제 권한이 없는 경우 무시
+                console.warn('이전 이미지 삭제 실패 (무시됨):', error.message);
+            }
+        }
+
+        // 페이지 카드 이미지 UI 업데이트
+        function updatePageCardImageUI(pageId, index, imageUrl) {
+            // URL 입력창 업데이트
+            const input = document.querySelector(`input.page-card-input[data-page-id="${pageId}"][data-card-index="${index}"][data-field="imageUrl"]`);
+            if (input) {
+                input.value = imageUrl;
+            }
+
+            // 미리보기 이미지 업데이트
+            const cardEditor = input?.closest('.card-editor');
+            if (cardEditor) {
+                const previewImg = cardEditor.querySelector('.preview-image');
+                const urlText = cardEditor.querySelector('.text-xs.text-gray-500.break-all');
+                if (previewImg) {
+                    previewImg.src = imageUrl;
+                }
+                if (urlText) {
+                    urlText.textContent = imageUrl;
+                }
+            }
+        }
+
+        // 페이지 카드 탭 전환
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('page-card-tab')) {
+                // 모든 탭에서 active 클래스 제거
+                document.querySelectorAll('.page-card-tab').forEach(tab => {
+                    tab.classList.remove('active', 'border-blue-500', 'text-blue-600', 'font-medium');
+                    tab.classList.add('border-transparent');
+                });
+
+                // 선택된 탭에 active 클래스 추가
+                e.target.classList.add('active', 'border-blue-500', 'text-blue-600', 'font-medium');
+                e.target.classList.remove('border-transparent');
+
+                // 현재 탭 업데이트
+                currentPageTab = e.target.dataset.pageId;
+
+                // 카드 에디터 다시 렌더링
+                renderPageCardEditors();
+            }
+        });
+
+        // 페이지 카드 저장
+        document.getElementById('save-page-cards-btn').addEventListener('click', async () => {
+            if (!db) {
+                alert('Firestore가 비활성화되어 있습니다. Firebase Console에서 Firestore를 활성화해주세요.');
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'settings', 'pageCards');
+                await setDoc(docRef, {
+                    cards: currentPageCards,
+                    updatedAt: new Date().toISOString()
+                });
+                alert('페이지별 콘텐츠 카드가 저장되었습니다!');
+
+                // 로컬스토리지에도 백업
+                localStorage.setItem('stepmaster_page_cards', JSON.stringify(currentPageCards));
+            } catch (error) {
+                console.error('페이지 카드 저장 실패:', error);
+                alert('페이지 카드 저장 실패: ' + error.message);
+            }
+        });
+
+        // 로컬스토리지에서 복구
+        const savedCards = localStorage.getItem('stepmaster_cards');
+        if (savedCards && !db) {
+            currentCards = JSON.parse(savedCards);
+        }
+
+        // 페이지 전환 함수
+        function switchPage(pageId) {
+            // 모든 페이지 숨기기
+            document.querySelectorAll('.page-section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // 선택된 페이지 표시
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                // 페이지 상단으로 스크롤
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // 네비게이터 링크 활성화 상태 업데이트
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-page') === pageId) {
+                    link.classList.add('active');
+                }
+            });
+        }
+
+        // 네비게이터 버튼 클릭 이벤트
+        document.addEventListener('DOMContentLoaded', () => {
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    const pageId = link.getAttribute('data-page');
+                    if (pageId) {
+                        switchPage(pageId);
+                    }
+                });
+            });
+        });
+    </script>
+
+    <!-- Hero Slides Management Script -->
+    <script src="slides-manager.js" type="module"></script>
+
+    <!-- StepMaster 동작레슨 특징 관리 스크립트 -->
+    <script type="module">
+        import { initAdminWhyFeatures } from './components/admin-why-features.js';
+
+        // 로그인 성공 후 초기화 (이벤트 리스너만 등록)
+        let whyFeaturesInitialized = false;
+        window.firebaseAuth.onAuthStateChanged((user) => {
+            if (user && !whyFeaturesInitialized) {
+                whyFeaturesInitialized = true;
+                // 로그인된 상태에서만 초기화
+                setTimeout(() => {
+                    initAdminWhyFeatures();
+                }, 500);
+            }
+        });
+
+        // 페이지 전환 시에도 재렌더링
+        document.addEventListener('DOMContentLoaded', () => {
+            const whyFeaturesTab = document.querySelector('[data-page="why-features-section"]');
+            if (whyFeaturesTab) {
+                whyFeaturesTab.addEventListener('click', () => {
+                    // 탭 전환 시 약간의 지연 후 재렌더링
+                    setTimeout(() => {
+                        if (window.initAdminWhyFeatures) {
+                            initAdminWhyFeatures();
+                        }
+                    }, 100);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

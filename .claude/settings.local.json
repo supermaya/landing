@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "/",
+      "Bash(firebase deploy:*)",
+      "Bash(npm run build)",
+      "Bash(dir public)",
+      "Bash(copy admin.html publicadmin.html)",
+      "Bash(cp:*)",
+      "Bash(cat:*)",
+      "Bash(firebase login:list:*)",
+      "Bash(firebase serve:*)",
+      "Bash(python:*)",
+      "Bash(dir:*)",
+      "Bash(nul)",
+      "Bash(firebase --version:*)",
+      "Bash(copy index.html publicindex.html)",
+      "Bash(copy publicindex.html index.html)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
