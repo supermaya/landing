@@ -1,4 +1,4 @@
-﻿
+
         // 카드 데이터 동적 로드
         async function loadContentCards() {
             // 기본 카드 데이터 (JSON 파일에서 로드)
@@ -596,6 +596,96 @@
             console.log('=== loadWhyFeatures 함수 종료 ===');
         }
 
+        // ===== Phase 5: siteContent.json 기반 렌더링 =====
+
+        // siteContent.json 로드 및 렌더
+        async function loadSiteContent() {
+            let content;
+            try {
+                content = await fetch('./src/data/siteContent.json').then(r => r.json());
+            } catch (e) {
+                console.warn('siteContent.json 로드 실패, 정적 HTML 유지:', e);
+                return;
+            }
+
+            renderSalesBundle(content.salesBundle);
+            renderTestimonials(content.testimonials);
+            // whyFeatures 정적 fallback: loadWhyFeatures()가 Firestore로 덮어쓰지 못한 경우에만 적용
+            renderWhyFeaturesStatic(content.whyFeatures);
+        }
+
+        // 판매 번들 섹션 렌더링
+        function renderSalesBundle(data) {
+            if (!data) return;
+            const section = document.getElementById('sales-bundle');
+            if (!section) return;
+
+            const titleEl = section.querySelector('h2');
+            if (titleEl) titleEl.textContent = data.sectionTitle;
+
+            const grid = section.querySelector('.grid');
+            if (!grid || !data.items) return;
+
+            grid.innerHTML = data.items.map(item => `
+                <article class="rounded-xl shadow-lg p-6 bg-white text-center">
+                    <h3 class="text-2xl font-bold">${item.title}</h3>
+                    <p class="mt-2 text-black/80">${item.description}</p>
+                    <p class="mt-1 text-sm text-black/60">${item.note}</p>
+                    <div class="mt-4">
+                        <a href="#" onclick="showPage('${item.onclick}'); return false;" class="btn-primary inline-block">${item.buttonText}</a>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // 후기 섹션 렌더링
+        function renderTestimonials(data) {
+            if (!data || !data.items) return;
+            // 후기 grid: .grid.grid-cols-1.md:grid-cols-3 — comparison section 다음 section
+            const comparisonSection = document.getElementById('comparison');
+            if (!comparisonSection) return;
+            const testimonialSection = comparisonSection.nextElementSibling;
+            if (!testimonialSection) return;
+
+            const titleEl = testimonialSection.querySelector('h2');
+            if (titleEl) titleEl.textContent = data.sectionTitle;
+
+            const grid = testimonialSection.querySelector('.grid');
+            if (!grid) return;
+
+            grid.innerHTML = data.items.map(item => `
+                <div class="card-style p-6 text-center">
+                    <img src="${item.avatarUrl}" alt="${item.avatarAlt}" class="rounded-full mx-auto mb-4" width="100" height="100">
+                    <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">${item.headline}</h3>
+                    <p class="text-gray-700 mt-2">${item.body}</p>
+                    <p class="text-gray-500 text-sm mt-4">${item.attribution}</p>
+                </div>
+            `).join('');
+        }
+
+        // whyFeatures 정적 fallback 렌더링 (Firestore가 없을 때만 동작)
+        function renderWhyFeaturesStatic(data) {
+            if (!data || !data.items) return;
+            const comparisonList = document.querySelector('#comparison ul');
+            if (!comparisonList) return;
+            // 이미 Firestore 데이터로 렌더됐으면 스킵
+            if (comparisonList.children.length > 0) return;
+
+            comparisonList.innerHTML = data.items.map((item, index) => `
+                <li class="comparison-item why-card visible" style="width: calc(33.33% - 16px); min-width: 320px; transition-delay: ${(index + 1) * 0.1}s;">
+                    <div class="card-inner-vertical">
+                        <div class="image-container">
+                            <img src="${item.iconUrl}" alt="${item.title}" class="feature-image"
+                                 onerror="this.src='https://via.placeholder.com/1024x512/4A90E2/FFFFFF?text=${encodeURIComponent(item.fallbackText)}'">
+                        </div>
+                        <div class="title-container">
+                            <h3 class="feature-title-only">${item.title}</h3>
+                        </div>
+                    </div>
+                </li>
+            `).join('');
+        }
+
         // 페이지 로드 시 카드 데이터 및 영상 데이터 로드
         window.addEventListener('DOMContentLoaded', () => {
             console.log('🚀 DOMContentLoaded 이벤트 발생');
@@ -606,6 +696,7 @@
             loadVideoContent();
             loadStyleCards();
             loadPageCards();
+            loadSiteContent();
 
             console.log('🎯 loadWhyFeatures 호출 시작');
             try {
@@ -614,3 +705,4 @@
                 console.error('❌ loadWhyFeatures 호출 중 에러:', error);
             }
         });
+

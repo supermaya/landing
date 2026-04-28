@@ -1,0 +1,117 @@
+{
+    "salesBundle": {
+        "sectionTitle": "런칭 기념 특별 프로모션",
+        "items": [
+            {
+                "id": "bundle-3motion",
+                "title": "3종 무브먼트 번들 30% 할인",
+                "description": "태권도·요가·태극권·댄스 포함",
+                "note": "신규 콘텐츠 상시 업데이트 포함",
+                "buttonText": "번들 보기",
+                "onclick": "discount-code-page"
+            },
+            {
+                "id": "bundle-allinone",
+                "title": "올인원 구독 첫 해 40% 할인",
+                "description": "전체 콘텐츠 무제한 + 신규 업데이트",
+                "note": "이벤트 기간: ~2025-08-31",
+                "buttonText": "할인받기",
+                "onclick": "discount-code-all-in-one-page"
+            }
+        ]
+    },
+    "whyFeatures": {
+        "sectionTitle": "StepMaster 동작레슨 특징",
+        "items": [
+            {
+                "id": "mocap",
+                "title": "모션캡처 기반 피드백",
+                "iconUrl": "https://cdn-icons-png.flaticon.com/128/3699/3699516.png",
+                "fallbackText": "모션캡처"
+            },
+            {
+                "id": "vr",
+                "title": "VR 실시간 체험",
+                "iconUrl": "https://cdn-icons-png.flaticon.com/128/2991/2991148.png",
+                "fallbackText": "VR체험"
+            },
+            {
+                "id": "curriculum",
+                "title": "전문가 커리큘럼",
+                "iconUrl": "https://cdn-icons-png.flaticon.com/128/3135/3135715.png",
+                "fallbackText": "커리큘럼"
+            },
+            {
+                "id": "scoring",
+                "title": "자세 점수(스코어링)",
+                "iconUrl": "https://cdn-icons-png.flaticon.com/128/3588/3588592.png",
+                "fallbackText": "스코어링"
+            },
+            {
+                "id": "coachmode",
+                "title": "코치 모드(리플레이/슬로우)",
+                "iconUrl": "https://cdn-icons-png.flaticon.com/128/2989/2989988.png",
+                "fallbackText": "코치모드"
+            },
+            {
+                "id": "difficulty",
+                "title": "난이도 자동 가이드",
+                "iconUrl": "https://cdn-icons-png.flaticon.com/128/3094/3094837.png",
+                "fallbackText": "난이도가이드"
+            }
+        ]
+    },
+    "testimonials": {
+        "sectionTitle": "사용자들의 생생한 경험",
+        "items": [
+            {
+                "id": "taekwondo-master",
+                "avatarUrl": "https://placehold.co/100x100/A9D4FF/333333?text=사범님",
+                "avatarAlt": "고단자 사범 인터뷰",
+                "headline": "\u201c이것이 미래의 훈련입니다.\u201d",
+                "body": "수십 년간 태권도를 수련했지만, StepMaster는 제가 놓쳤던 미세한 자세까지 잡아줍니다. 마치 옆에서 개인 코치가 지도하는 것 같아요.",
+                "attribution": "- 김태권 사범 (태권도 7단)"
+            },
+            {
+                "id": "yoga-instructor",
+                "avatarUrl": "https://placehold.co/100x100/FFC107/333333?text=요가강사",
+                "avatarAlt": "요가 강사 후기",
+                "headline": "\u201c집에서도 완벽한 요가를!\u201d",
+                "body": "요가 동작은 정확성이 생명인데, StepMaster의 AI 피드백 덕분에 혼자서도 완벽한 아사나를 만들 수 있게 되었어요. 수강생들에게도 추천하고 있습니다.",
+                "attribution": "- 박요가 강사 (국제 요가 자격증 보유)"
+            },
+            {
+                "id": "vr-user",
+                "avatarUrl": "https://placehold.co/100x100/4A90E2/FFFFFF?text=VR유저",
+                "avatarAlt": "VR 트래커 사용자 리뷰",
+                "headline": "\u201c운동이 이렇게 재미있을 줄이야!\u201d",
+                "body": "VR 기기로 게임만 하다가 StepMaster를 접했는데, 정말 신세계입니다. 운동이 지루하지 않고, 매일매일 실력이 느는 게 느껴져요. 강력 추천합니다!",
+                "attribution": "- 이가상 (VR 트래커 사용자)"
+            },
+            {
+                "id": "dancer",
+                "avatarUrl": "https://placehold.co/100x100/FFDDC1/333333?text=댄서",
+                "avatarAlt": "댄서 리뷰",
+                "headline": "\u201c안무 연습의 혁명!\u201d",
+                "body": "새로운 안무를 익히는 데 항상 어려움이 있었는데, StepMaster의 VR 튜토리얼과 템포 분석 덕분에 훨씬 빠르게 마스터할 수 있었어요. 정말 놀랍습니다!",
+                "attribution": "- 최댄서 (스트릿 댄스 크루 리더)"
+            },
+            {
+                "id": "fitness-trainer",
+                "avatarUrl": "https://placehold.co/100x100/D1FFD1/333333?text=헬스트레이너",
+                "avatarAlt": "헬스 트레이너 리뷰",
+                "headline": "\u201c정확한 자세, 부상 걱정 끝!\u201d",
+                "body": "헬스 동작은 자세가 정말 중요한데, StepMaster의 근육 부위별 트래킹 기능으로 회원들이 정확한 자세를 잡는 데 큰 도움을 받고 있습니다. 부상 위험도 줄었어요.",
+                "attribution": "- 김헬스 (피트니스 트레이너)"
+            },
+            {
+                "id": "casual-user",
+                "avatarUrl": "https://placehold.co/100x100/C1D1FF/333333?text=일반사용자",
+                "avatarAlt": "일반 사용자 리뷰",
+                "headline": "\u201c다양한 동작, 실생활에 바로 적용!\u201d",
+                "body": "춤, 운동뿐만 아니라 워킹이나 제스처 같은 일상 동작까지 배울 수 있어서 정말 유용해요. 지루할 틈 없이 새로운 도전을 할 수 있게 해줍니다!",
+                "attribution": "- 박일상 (일반 사용자)"
+            }
+        ]
+    }
+}
