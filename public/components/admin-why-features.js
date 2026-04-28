@@ -289,7 +289,9 @@ function editFeature(id) {
   currentEditingId = id;
 
   // 폼에 데이터 채우기
-  document.getElementById('title-input').value = feature.title;
+  document.getElementById('title-input-ko').value = feature.titleKo || feature.title || '';
+  document.getElementById('title-input-en').value = feature.titleEn || '';
+  document.getElementById('title-input-zh').value = feature.titleZh || '';
   document.getElementById('order-input').value = feature.order;
   document.getElementById('active-checkbox').checked = feature.isActive;
 
@@ -415,13 +417,15 @@ async function handleFormSubmit(event) {
     }
 
     // 폼 데이터 수집
-    const title = document.getElementById('title-input').value.trim();
-    const order = parseInt(document.getElementById('order-input').value) || 0;
+    const titleKo = document.getElementById('title-input-ko').value.trim();
+    const titleEn = document.getElementById('title-input-en').value.trim();
+    const titleZh = document.getElementById('title-input-zh').value.trim();
+    const order = parseInt(document.getElementById('order-input').value') || 0;
     const isActive = document.getElementById('active-checkbox').checked;
 
     // 유효성 검사
-    if (!title) {
-      throw new Error('제목은 필수 입력 항목입니다');
+    if (!titleKo) {
+      throw new Error('한글 제목은 필수 입력 항목입니다');
     }
 
     let iconUrl;
@@ -455,7 +459,11 @@ async function handleFormSubmit(event) {
     }
 
     const payload = {
-      title,
+      titleKo,
+      titleEn,
+      titleZh,
+      // 하위 호환성을 위해 한글을 기본값으로 유지
+      title: titleKo,
       description: '', // description은 현재 폼에 없으므로 빈 문자열로 설정
       iconUrl,
       order,

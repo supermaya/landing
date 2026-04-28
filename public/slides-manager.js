@@ -136,22 +136,58 @@ async function initSlidesManagement() {
                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">제목</label>
-                        <input type="text" name="title" required
+                        <label class="block text-sm font-medium mb-1 text-blue-700">제목 - 한글</label>
+                        <input type="text" name="titleKo" required
                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                                placeholder="몸을 훈련하고, 동작을 마스터하라.">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">부제목</label>
-                        <textarea name="subtitle" rows="2"
+                        <label class="block text-sm font-medium mb-1 text-green-700">제목 - 영문</label>
+                        <input type="text" name="titleEn"
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                               placeholder="Train Your Body. Master the Movement.">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-red-700">제목 - 중문</label>
+                        <input type="text" name="titleZh"
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500"
+                               placeholder="训练你的身体。掌握动作。">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-blue-700">부제목 - 한글</label>
+                        <textarea name="subtitleKo" rows="2"
                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                                   placeholder="모션캡처 데이터로 검증된 커리큘럼..."></textarea>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">설명</label>
-                        <input type="text" name="description"
+                        <label class="block text-sm font-medium mb-1 text-green-700">부제목 - 영문</label>
+                        <textarea name="subtitleEn" rows="2"
+                                  class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                                  placeholder="Motion capture validated curriculum..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-red-700">부제목 - 중문</label>
+                        <textarea name="subtitleZh" rows="2"
+                                  class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500"
+                                  placeholder="经动作捕捉数据验证的课程..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-blue-700">설명 - 한글</label>
+                        <input type="text" name="descriptionKo"
                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                                placeholder="500MP 모캡 스튜디오 · 실시간 VR · 전문가 커리큘럼">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-green-700">설명 - 영문</label>
+                        <input type="text" name="descriptionEn"
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                               placeholder="500MP Motion Capture Studio · Real-time VR · Expert Curriculum">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-red-700">설명 - 중문</label>
+                        <input type="text" name="descriptionZh"
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500"
+                               placeholder="500MP 动作捕捉工作室 · 实时VR · 专家课程">
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1">이미지</label>
@@ -250,9 +286,19 @@ async function initSlidesManagement() {
 
                 const slideData = {
                     order: parseInt(formData.get('order')),
-                    title: formData.get('title'),
-                    subtitle: formData.get('subtitle'),
-                    description: formData.get('description'),
+                    titleKo: formData.get('titleKo'),
+                    titleEn: formData.get('titleEn'),
+                    titleZh: formData.get('titleZh'),
+                    subtitleKo: formData.get('subtitleKo'),
+                    subtitleEn: formData.get('subtitleEn'),
+                    subtitleZh: formData.get('subtitleZh'),
+                    descriptionKo: formData.get('descriptionKo'),
+                    descriptionEn: formData.get('descriptionEn'),
+                    descriptionZh: formData.get('descriptionZh'),
+                    // 하위 호환성을 위해 한글을 기본값으로 유지
+                    title: formData.get('titleKo'),
+                    subtitle: formData.get('subtitleKo'),
+                    description: formData.get('descriptionKo'),
                     imageUrl: finalImageUrl,
                     active: formData.get('active') === 'on',
                     createdAt: new Date().toISOString()
@@ -297,19 +343,49 @@ async function initSlidesManagement() {
                                    class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium mb-1">제목</label>
-                            <input type="text" name="title" value="${(slide.title || '').replace(/"/g, '&quot;')}" required
+                            <label class="block text-sm font-medium mb-1 text-blue-700">제목 - 한글</label>
+                            <input type="text" name="titleKo" value="${(slide.titleKo || slide.title || '').replace(/"/g, '&quot;')}" required
                                    class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium mb-1">부제목</label>
-                            <textarea name="subtitle" rows="2"
-                                      class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${(slide.subtitle || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+                            <label class="block text-sm font-medium mb-1 text-green-700">제목 - 영문</label>
+                            <input type="text" name="titleEn" value="${(slide.titleEn || '').replace(/"/g, '&quot;')}"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium mb-1">설명</label>
-                            <input type="text" name="description" value="${(slide.description || '').replace(/"/g, '&quot;')}"
+                            <label class="block text-sm font-medium mb-1 text-red-700">제목 - 중문</label>
+                            <input type="text" name="titleZh" value="${(slide.titleZh || '').replace(/"/g, '&quot;')}"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-blue-700">부제목 - 한글</label>
+                            <textarea name="subtitleKo" rows="2"
+                                      class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${(slide.subtitleKo || slide.subtitle || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-green-700">부제목 - 영문</label>
+                            <textarea name="subtitleEn" rows="2"
+                                      class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500">${(slide.subtitleEn || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-red-700">부제목 - 중문</label>
+                            <textarea name="subtitleZh" rows="2"
+                                      class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500">${(slide.subtitleZh || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-blue-700">설명 - 한글</label>
+                            <input type="text" name="descriptionKo" value="${(slide.descriptionKo || slide.description || '').replace(/"/g, '&quot;')}"
                                    class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-green-700">설명 - 영문</label>
+                            <input type="text" name="descriptionEn" value="${(slide.descriptionEn || '').replace(/"/g, '&quot;')}"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-red-700">설명 - 중문</label>
+                            <input type="text" name="descriptionZh" value="${(slide.descriptionZh || '').replace(/"/g, '&quot;')}"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1">현재 이미지</label>
@@ -403,9 +479,19 @@ async function initSlidesManagement() {
 
                     const slideData = {
                         order: parseInt(formData.get('order')),
-                        title: formData.get('title'),
-                        subtitle: formData.get('subtitle'),
-                        description: formData.get('description'),
+                        titleKo: formData.get('titleKo'),
+                        titleEn: formData.get('titleEn'),
+                        titleZh: formData.get('titleZh'),
+                        subtitleKo: formData.get('subtitleKo'),
+                        subtitleEn: formData.get('subtitleEn'),
+                        subtitleZh: formData.get('subtitleZh'),
+                        descriptionKo: formData.get('descriptionKo'),
+                        descriptionEn: formData.get('descriptionEn'),
+                        descriptionZh: formData.get('descriptionZh'),
+                        // 하위 호환성을 위해 한글을 기본값으로 유지
+                        title: formData.get('titleKo'),
+                        subtitle: formData.get('subtitleKo'),
+                        description: formData.get('descriptionKo'),
                         imageUrl: finalImageUrl,
                         active: formData.get('active') === 'on',
                         updatedAt: new Date().toISOString()

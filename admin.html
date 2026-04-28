@@ -1296,9 +1296,23 @@
                 const fileInputId = `main-file-input-${index}`;
                 const editorHTML = `
                     <div class="card-editor">
-                        <h3 class="text-lg font-bold mb-4">${card.title}</h3>
+                        <h3 class="text-lg font-bold mb-4">카드 ${index + 1}: ${card.title}</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
+                                <label class="block text-sm font-medium mb-2 text-blue-700">제목 - 한글</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="titleKo"
+                                       value="${card.titleKo || card.title || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-green-700">제목 - 영문</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="titleEn"
+                                       value="${card.titleEn || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-4">
+
                                 <label class="block text-sm font-medium mb-2">이미지 업로드</label>
                                 <div id="${dropZoneId}"
                                      class="drop-zone mb-4"
@@ -1521,6 +1535,12 @@
             if (field === 'description') {
                 const descIndex = parseInt(e.target.dataset.descIndex);
                 currentCards[index].description[descIndex] = value;
+            } else if (field === 'titleKo') {
+                currentCards[index].titleKo = value;
+                // 하위 호환성을 위해 title도 업데이트
+                currentCards[index].title = value;
+            } else if (field === 'titleEn') {
+                currentCards[index].titleEn = value;
             } else {
                 currentCards[index][field] = value;
             }
@@ -1964,13 +1984,21 @@
                         <h3 class="text-lg font-bold mb-4">카드 ${index + 1}</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium mb-2">제목</label>
+                                <label class="block text-sm font-medium mb-2 text-blue-700">제목 - 한글</label>
                                 <input type="text"
                                        data-page-id="${currentPageTab}"
                                        data-card-index="${index}"
-                                       data-field="title"
-                                       value="${card.title || ''}"
+                                       data-field="titleKo"
+                                       value="${card.titleKo || card.title || ''}"
                                        class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-green-700">제목 - 영문</label>
+                                <input type="text"
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="titleEn"
+                                       value="${card.titleEn || ''}"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
 
                                 <label class="block text-sm font-medium mb-2">이미지 업로드</label>
                                 <div id="${dropZoneId}"
@@ -1998,20 +2026,28 @@
                                        value="${card.imageUrl || ''}"
                                        class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
 
-                                <label class="block text-sm font-medium mb-2">설명</label>
+                                <label class="block text-sm font-medium mb-2 text-blue-700">설명 - 한글</label>
                                 <textarea
                                        data-page-id="${currentPageTab}"
                                        data-card-index="${index}"
-                                       data-field="description"
-                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                                       rows="3">${card.description || ''}</textarea>
+                                       data-field="descriptionKo"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2"
+                                       rows="3">${card.descriptionKo || card.description || ''}</textarea>
+
+                                <label class="block text-sm font-medium mb-2 text-green-700">설명 - 영문</label>
+                                <textarea
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="descriptionEn"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                                       rows="3">${card.descriptionEn || ''}</textarea>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-2">미리보기</label>
                                 <div class="border rounded-lg p-4 bg-gray-50">
-                                    <img src="${card.imageUrl || ''}" alt="${card.title || ''}" class="preview-image mb-2 border rounded">
-                                    <h4 class="font-bold text-gray-800">${card.title || ''}</h4>
-                                    <p class="text-sm text-gray-600 mt-2">${card.description || ''}</p>
+                                    <img src="${card.imageUrl || ''}" alt="${card.titleKo || card.title || ''}" class="preview-image mb-2 border rounded">
+                                    <h4 class="font-bold text-gray-800">${card.titleKo || card.title || ''}</h4>
+                                    <p class="text-sm text-gray-600 mt-2">${card.descriptionKo || card.description || ''}</p>
                                     <p class="text-xs text-gray-500 mt-2 break-all">${card.imageUrl || ''}</p>
                                 </div>
                             </div>
@@ -2094,6 +2130,14 @@
             if (currentPageCards[pageId] && currentPageCards[pageId][index]) {
                 currentPageCards[pageId][index][field] = value;
 
+                // 하위 호환성을 위해 한글을 기본값으로 유지
+                if (field === 'titleKo') {
+                    currentPageCards[pageId][index]['title'] = value;
+                }
+                if (field === 'descriptionKo') {
+                    currentPageCards[pageId][index]['description'] = value;
+                }
+
                 // 미리보기 업데이트
                 const cardEditor = e.target.closest('.card-editor');
                 if (cardEditor) {
@@ -2105,8 +2149,8 @@
 
                         const currentCard = currentPageCards[pageId][index];
                         if (img) img.src = currentCard.imageUrl || '';
-                        if (title) title.textContent = currentCard.title || '';
-                        if (desc) desc.textContent = currentCard.description || '';
+                        if (title) title.textContent = currentCard.titleKo || currentCard.title || '';
+                        if (desc) desc.textContent = currentCard.descriptionKo || currentCard.description || '';
                     }
                 }
             }

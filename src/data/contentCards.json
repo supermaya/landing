@@ -1,0 +1,60 @@
+{
+    "core": [
+        {
+            "id": "taekwondo",
+            "title": "태권도",
+            "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png",
+            "description": ["정통 품새/고단자 커리큘럼", "실시간 자세 스코어", "코치 모드 리플레이"],
+            "buttonText": "태권도 시작하기",
+            "onclick": "taekwondo-style-selection-page",
+            "backgroundColor": "#4A90E2"
+        },
+        {
+            "id": "yoga",
+            "title": "요가",
+            "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png",
+            "description": ["기능성 시퀀스", "정렬 가이드 & 호흡 템포", "개인 맞춤 난이도"],
+            "buttonText": "요가 시작하기",
+            "onclick": "yoga-style-selection-page",
+            "backgroundColor": "#FFC107"
+        },
+        {
+            "id": "taichi",
+            "title": "태극권",
+            "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taichi_s2.png",
+            "description": ["8~24식 루틴", "무브 플로우 분석", "동양 사운드 몰입경험"],
+            "buttonText": "태극권 시작하기",
+            "onclick": "taichi-style-selection-page",
+            "backgroundColor": "#A9D4FF"
+        }
+    ],
+    "additional": [
+        {
+            "id": "dance",
+            "title": "댄스",
+            "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png",
+            "description": ["K-POP/스트릿 기본기", "템포 분석/미러링", "루틴별 큐잉"],
+            "buttonText": "댄스 시작하기",
+            "onclick": "dance-style-selection-page",
+            "backgroundColor": "#F7B731"
+        },
+        {
+            "id": "fitness",
+            "title": "헬스",
+            "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png",
+            "description": ["WOD 시퀀스", "부위별 폼 체크", "부상 예방 가이드"],
+            "buttonText": "헬스 시작하기",
+            "onclick": "health-content-page",
+            "backgroundColor": "#1ABC9C"
+        },
+        {
+            "id": "other",
+            "title": "기타 동작",
+            "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_ETC_small.png",
+            "description": ["챌린지 댄스", "워킹", "퍼포먼스 제스처"],
+            "buttonText": "기타 동작 시작하기",
+            "onclick": "other-movements-content-page",
+            "backgroundColor": "#9B59B6"
+        }
+    ]
+}

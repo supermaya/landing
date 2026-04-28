@@ -29,9 +29,9 @@
                     },
                     fontFamily: {
                         'logo': ['Anton', 'Jua', 'sans-serif'],
-                        'heading': ['Inter', 'Noto Sans KR', 'sans-serif'],
-                        'body': ['Inter', 'Noto Sans KR', 'sans-serif'],
-                        'button': ['Roboto', 'Noto Sans KR', 'sans-serif'],
+                        'heading': ['Inter', 'Noto Sans KR', 'Noto Sans SC', 'sans-serif'],
+                        'body': ['Inter', 'Noto Sans KR', 'Noto Sans SC', 'sans-serif'],
+                        'button': ['Roboto', 'Noto Sans KR', 'Noto Sans SC', 'sans-serif'],
                     },
                     animation: {
                         'fade-in': 'fadeIn 0.5s ease-in',
@@ -82,9 +82,12 @@
         window.firebaseAnalytics = analytics;
 
         // Firestore 초기화 (카드 데이터 로드용)
-        import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getFirestore, doc, getDoc, collection, query, where, orderBy, getDocs } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
         const db = getFirestore(app);
         window.firebaseDB = db;
+
+        // Firestore 함수들을 전역으로 export
+        window.firestoreUtils = { collection, query, where, orderBy, getDocs, doc, getDoc };
 
         // WhyFeatures 데이터 로드 함수 import
         import { getWhyFeatures } from './lib/whyFeatures.js';
@@ -178,6 +181,9 @@
                                 onclick: defaultCards.additional[index]?.onclick || '#'
                             }));
 
+                            // 전역 변수에 저장 (언어 전환 시 다시 렌더링하기 위해)
+                            window.cardsData = cards;
+
                             // Firestore 데이터가 있으면 강제로 업데이트
                             renderCards('core-content-cards', cards.core, true);
                             renderCards('additional-content-cards', cards.additional, true);
@@ -202,7 +208,7 @@
          * - Better semantic HTML structure
          * - Descriptive alt text for images
          */
-        function renderCards(containerId, cardsData, forceUpdate = false) {
+        window.renderCards = function renderCards(containerId, cardsData, forceUpdate = false) {
             const container = document.getElementById(containerId);
             if (!container) return;
 
@@ -234,9 +240,29 @@
                 const bgColor = card.backgroundColor || 'var(--color-primary-blue)';
                 const altText = getAltText(card.title, card.id);
 
+                // 현재 언어에 따라 제목과 설명 선택
+                const lang = window.currentLanguage || localStorage.getItem('language') || 'ko';
+                let title = card.title;
+                if (lang === 'ko' && card.titleKo) {
+                    title = card.titleKo;
+                } else if (lang === 'en' && card.titleEn) {
+                    title = card.titleEn;
+                } else if (lang === 'zh' && card.titleZh) {
+                    title = card.titleZh;
+                }
+
+                let descriptions = card.description || [];
+                if (lang === 'ko' && card.descriptionKo) {
+                    descriptions = card.descriptionKo;
+                } else if (lang === 'en' && card.descriptionEn) {
+                    descriptions = card.descriptionEn;
+                } else if (lang === 'zh' && card.descriptionZh) {
+                    descriptions = card.descriptionZh;
+                }
+
                 // Enhanced card HTML with better structure and accessibility
                 const cardHTML = `
-                    <article class="block w-full card-style" role="article" aria-label="${card.title} 프로그램 카드">
+                    <article class="block w-full card-style" role="article" aria-label="${title} 프로그램 카드">
                         <!-- 16:9 Image Container -->
                         <div class="card-image-container" style="background: ${bgColor};">
                             <img src="${card.imageUrl}"
@@ -248,16 +274,16 @@
 
                         <!-- Card Content -->
                         <div class="card-content">
-                            <h3 class="card-title">${card.title}</h3>
+                            <h3 class="card-title">${title}</h3>
                             <div class="card-description">
-                                ${card.description.map(desc => `<p class="mb-1">${desc}</p>`).join('')}
+                                ${descriptions.map(desc => `<p class="mb-1">${desc}</p>`).join('')}
                             </div>
                             <div class="card-cta">
                                 <a href="#"
                                    onclick="showPage('${card.onclick}'); return false;"
                                    class="btn-primary inline-block"
                                    role="button"
-                                   aria-label="${card.title} 프로그램 시작하기">${card.buttonText}</a>
+                                   aria-label="${title} 프로그램 시작하기">${card.buttonText}</a>
                             </div>
                         </div>
                     </article>
@@ -338,13 +364,30 @@
                 const descElement = videoSection.querySelector('p');
                 const iframeElement = videoSection.querySelector('iframe');
 
-                if (titleElement) titleElement.textContent = videoData.title;
-                if (descElement) descElement.textContent = videoData.description;
+                // 현재 언어에 따라 제목과 설명 선택
+                let title = videoData.title;
+                let description = videoData.description;
+                if (currentLanguage === 'ko') {
+                    title = videoData.titleKo || videoData.title;
+                    description = videoData.descriptionKo || videoData.description;
+                } else if (currentLanguage === 'en') {
+                    title = videoData.titleEn || videoData.title;
+                    description = videoData.descriptionEn || videoData.description;
+                } else if (currentLanguage === 'zh') {
+                    title = videoData.titleZh || videoData.title;
+                    description = videoData.descriptionZh || videoData.description;
+                }
+
+                if (titleElement) titleElement.textContent = title;
+                if (descElement) descElement.textContent = description;
                 if (iframeElement) {
                     iframeElement.src = videoData.url;
-                    iframeElement.title = videoData.title;
+                    iframeElement.title = title;
                 }
             }
+
+            // 전역 변수에 저장 (언어 전환 시 다시 로드하기 위해)
+            window.videoData = videoData;
         }
 
         // 히어로 슬라이드 로드 및 렌더링
@@ -355,7 +398,6 @@
                 description: '500MP 모캡 스튜디오 · 실시간 VR · 전문가 커리큘럼',
                 imageUrl: '',
                 buttons: [
-                    { text: '할인코드받기', link: '#cta-section', class: 'btn-primary' },
                     { text: '1분 데모 보기', link: '#reel-video-2', class: 'btn-secondary' },
                     { text: '콘텐츠 구경하기 →', link: '#content-modules', class: 'btn-text-link' }
                 ]
@@ -377,8 +419,17 @@
                             const slide = doc.data();
                             slides.push({
                                 title: slide.title || defaultSlide.title,
+                                titleKo: slide.titleKo || slide.title || defaultSlide.title,
+                                titleEn: slide.titleEn || '',
+                                titleZh: slide.titleZh || '',
                                 subtitle: slide.subtitle || defaultSlide.subtitle,
+                                subtitleKo: slide.subtitleKo || slide.subtitle || defaultSlide.subtitle,
+                                subtitleEn: slide.subtitleEn || '',
+                                subtitleZh: slide.subtitleZh || '',
                                 description: slide.description || defaultSlide.description,
+                                descriptionKo: slide.descriptionKo || slide.description || defaultSlide.description,
+                                descriptionEn: slide.descriptionEn || '',
+                                descriptionZh: slide.descriptionZh || '',
                                 imageUrl: slide.imageUrl || '',
                                 buttons: defaultSlide.buttons
                             });
@@ -390,99 +441,142 @@
                 }
             }
 
+            // 전역 변수에 저장 (언어 전환 시 다시 렌더링하기 위해)
+            window.heroSlidesData = slides;
+
             // 히어로 섹션 렌더링
             renderHeroSlides(slides);
         }
 
         // 히어로 슬라이드 렌더링 함수
-        function renderHeroSlides(slides) {
+        window.renderHeroSlides = function renderHeroSlides(slides) {
             const heroSection = document.querySelector('.hero-bg');
             if (!heroSection) return;
 
             // 현재 슬라이드 인덱스
             let currentSlideIndex = 0;
 
+            // 이미지 프리로드
+            slides.forEach(slide => {
+                if (slide.imageUrl) {
+                    const img = new Image();
+                    img.src = slide.imageUrl;
+                }
+            });
+
+            // Transition 스타일 추가
+            heroSection.style.transition = 'opacity 0.8s ease-in-out';
+
             // 히어로 섹션 전체 HTML 재생성
             function updateHeroSection(slideIndex) {
                 const slide = slides[slideIndex];
 
-                // 배경 이미지가 있으면 배경으로 사용, 없으면 기본 그라디언트
-                const backgroundStyle = slide.imageUrl
-                    ? `background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('${slide.imageUrl}') center/cover no-repeat;`
-                    : `background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);`;
-
-                heroSection.innerHTML = `
-                    <div class="container mx-auto px-6 relative z-10" style="padding-top: 4rem; padding-bottom: 6rem; min-height: 40vh;">
-                        <!-- 상단 콘텐츠 -->
-                        <div class="max-w-4xl">
-                            <h1 class="text-4xl md:text-6xl font-extrabold leading-tight text-white">
-                                ${slide.title}
-                            </h1>
-                            <p class="mt-4 text-lg md:text-xl text-white/90 max-w-2xl">
-                                ${slide.subtitle}
-                            </p>
-                            <div class="mt-6 text-sm text-white/80">
-                                ${slide.description}
-                            </div>
-                        </div>
-
-                        <!-- 좌측 하단 버튼 (무료 체험, 1분 데모) -->
-                        <div class="absolute bottom-8 left-6 flex flex-wrap gap-3 z-20">
-                            <a href="${slide.buttons[0].link}" class="${slide.buttons[0].class}" aria-label="${slide.buttons[0].text}">${slide.buttons[0].text}</a>
-                            <a href="${slide.buttons[1].link}" class="${slide.buttons[1].class}" aria-label="${slide.buttons[1].text}">${slide.buttons[1].text}</a>
-                        </div>
-
-                        <!-- 중앙 하단 슬라이드 컨트롤러 -->
-                        ${slides.length > 1 ? `
-                            <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-3 items-center z-20">
-                                <button class="prev-slide bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors" aria-label="이전 슬라이드">
-                                    ←
-                                </button>
-                                <div class="flex gap-2">
-                                    ${slides.map((_, idx) => `
-                                        <button class="slide-dot w-3 h-3 rounded-full transition-colors ${idx === slideIndex ? 'bg-white' : 'bg-white/40'}"
-                                                data-slide="${idx}"
-                                                aria-label="슬라이드 ${idx + 1}"></button>
-                                    `).join('')}
-                                </div>
-                                <button class="next-slide bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors" aria-label="다음 슬라이드">
-                                    →
-                                </button>
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-
-                // 배경 스타일 적용
-                heroSection.style.cssText = `${backgroundStyle} position: relative; min-height: 40vh; display: flex; align-items: center;`;
-
-                // 슬라이더 네비게이션 이벤트 리스너 추가 (여러 슬라이드가 있을 경우)
-                if (slides.length > 1) {
-                    const prevBtn = heroSection.querySelector('.prev-slide');
-                    const nextBtn = heroSection.querySelector('.next-slide');
-                    const dots = heroSection.querySelectorAll('.slide-dot');
-
-                    if (prevBtn) {
-                        prevBtn.addEventListener('click', () => {
-                            currentSlideIndex = (currentSlideIndex - 1 + slides.length) % slides.length;
-                            updateHeroSection(currentSlideIndex);
-                        });
-                    }
-
-                    if (nextBtn) {
-                        nextBtn.addEventListener('click', () => {
-                            currentSlideIndex = (currentSlideIndex + 1) % slides.length;
-                            updateHeroSection(currentSlideIndex);
-                        });
-                    }
-
-                    dots.forEach((dot, idx) => {
-                        dot.addEventListener('click', () => {
-                            currentSlideIndex = idx;
-                            updateHeroSection(currentSlideIndex);
-                        });
-                    });
+                // 현재 언어에 따라 텍스트 선택
+                const lang = window.currentLanguage || localStorage.getItem('language') || 'ko';
+                let title = slide.title;
+                let subtitle = slide.subtitle;
+                let description = slide.description;
+                if (lang === 'ko') {
+                    title = slide.titleKo || slide.title;
+                    subtitle = slide.subtitleKo || slide.subtitle;
+                    description = slide.descriptionKo || slide.description;
+                } else if (lang === 'en') {
+                    title = slide.titleEn || slide.title;
+                    subtitle = slide.subtitleEn || slide.subtitle;
+                    description = slide.descriptionEn || slide.description;
+                } else if (lang === 'zh') {
+                    title = slide.titleZh || slide.title;
+                    subtitle = slide.subtitleZh || slide.subtitle;
+                    description = slide.descriptionZh || slide.description;
                 }
+
+                // Fade out
+                heroSection.style.opacity = '0';
+
+                setTimeout(() => {
+                    // 배경 이미지가 있으면 배경으로 사용, 없으면 기본 그라디언트
+                    const backgroundStyle = slide.imageUrl
+                        ? `background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('${slide.imageUrl}') center/cover no-repeat;`
+                        : `background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);`;
+
+                    heroSection.innerHTML = `
+                        <div class="container mx-auto px-6 relative z-10" style="padding-top: 4rem; padding-bottom: 6rem; min-height: 40vh;">
+                            <!-- 상단 콘텐츠 -->
+                            <div class="max-w-4xl">
+                                <h1 class="text-4xl md:text-6xl font-extrabold leading-tight text-white">
+                                    ${title}
+                                </h1>
+                                <p class="mt-4 text-lg md:text-xl text-white/90 max-w-2xl">
+                                    ${subtitle}
+                                </p>
+                                <div class="mt-6 text-sm text-white/80">
+                                    ${description}
+                                </div>
+                            </div>
+
+                            <!-- 좌측 하단 버튼 (무료 체험, 1분 데모) -->
+                            <div class="absolute bottom-8 left-6 flex flex-wrap gap-3 z-20">
+                                <a href="${slide.buttons[0].link}" class="${slide.buttons[0].class}" aria-label="${slide.buttons[0].text}">${slide.buttons[0].text}</a>
+                                <a href="${slide.buttons[1].link}" class="${slide.buttons[1].class}" aria-label="${slide.buttons[1].text}">${slide.buttons[1].text}</a>
+                            </div>
+
+                            <!-- 중앙 하단 슬라이드 컨트롤러 -->
+                            ${slides.length > 1 ? `
+                                <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-3 items-center z-20">
+                                    <button class="prev-slide bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors" aria-label="이전 슬라이드">
+                                        ←
+                                    </button>
+                                    <div class="flex gap-2">
+                                        ${slides.map((_, idx) => `
+                                            <button class="slide-dot w-3 h-3 rounded-full transition-colors ${idx === slideIndex ? 'bg-white' : 'bg-white/40'}"
+                                                    data-slide="${idx}"
+                                                    aria-label="슬라이드 ${idx + 1}"></button>
+                                        `).join('')}
+                                    </div>
+                                    <button class="next-slide bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors" aria-label="다음 슬라이드">
+                                        →
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+
+                    // 배경 스타일 적용 (transition 유지)
+                    heroSection.style.cssText = `${backgroundStyle} position: relative; min-height: 40vh; display: flex; align-items: center; transition: opacity 0.8s ease-in-out;`;
+
+                    // Fade in
+                    setTimeout(() => {
+                        heroSection.style.opacity = '1';
+                    }, 50);
+
+                    // 슬라이더 네비게이션 이벤트 리스너 추가 (여러 슬라이드가 있을 경우)
+                    if (slides.length > 1) {
+                        const prevBtn = heroSection.querySelector('.prev-slide');
+                        const nextBtn = heroSection.querySelector('.next-slide');
+                        const dots = heroSection.querySelectorAll('.slide-dot');
+
+                        if (prevBtn) {
+                            prevBtn.addEventListener('click', () => {
+                                currentSlideIndex = (currentSlideIndex - 1 + slides.length) % slides.length;
+                                updateHeroSection(currentSlideIndex);
+                            });
+                        }
+
+                        if (nextBtn) {
+                            nextBtn.addEventListener('click', () => {
+                                currentSlideIndex = (currentSlideIndex + 1) % slides.length;
+                                updateHeroSection(currentSlideIndex);
+                            });
+                        }
+
+                        dots.forEach((dot, idx) => {
+                            dot.addEventListener('click', () => {
+                                currentSlideIndex = idx;
+                                updateHeroSection(currentSlideIndex);
+                            });
+                        });
+                    }
+                }, 400); // Fade out이 완료될 때까지 대기
             }
 
             // 초기 렌더링
@@ -557,7 +651,7 @@
             // 태권도 스타일
             const taekwondoSection = document.getElementById('taekwondo-style-selection-page');
             if (taekwondoSection && styleCards.taekwondo) {
-                const imgs = taekwondoSection.querySelectorAll('.module-teaser img');
+                const imgs = taekwondoSection.querySelectorAll('article.card-style img.card-image');
                 styleCards.taekwondo.forEach((card, i) => {
                     if (imgs[i]) imgs[i].src = card.imageUrl;
                 });
@@ -632,6 +726,23 @@
                 const pageCards = docSnap.data().cards;
                 console.log('Firestore에서 페이지 카드 데이터 로드 성공:', pageCards);
 
+                // 전역 변수에 저장 (언어 전환 시 다시 렌더링하기 위해)
+                window.pageCardsData = {
+                    'burn-build-yoga-content-page': pageCards['burn-build-yoga'],
+                    'hatha-yoga-content-page': pageCards['hatha-yoga'],
+                    'calm-restore-yoga-content-page': pageCards['calm-restore-yoga'],
+                    'taichi-content-page': pageCards['taichi'],
+                    'street-dance-content-page': pageCards['street-dance'],
+                    'social-dance-content-page': pageCards['social-dance'],
+                    'traditional-dance-content-page': pageCards['traditional-dance'],
+                    'health-content-page': pageCards['health'],
+                    'other-movements-content-page': pageCards['other-movements'],
+                    'wt-poomsae-selection-page': pageCards['wt-poomsae'],
+                    'black-belt-poomsae-content-page': pageCards['black-belt-poomsae'],
+                    'itf-color-belt-content-page': pageCards['itf-color-belt'],
+                    'itf-black-belt-content-page': pageCards['itf-black-belt']
+                };
+
                 // 각 페이지별로 카드 업데이트
                 updatePageCardContent('burn-build-yoga-content-page', pageCards['burn-build-yoga']);
                 updatePageCardContent('hatha-yoga-content-page', pageCards['hatha-yoga']);
@@ -642,6 +753,7 @@
                 updatePageCardContent('traditional-dance-content-page', pageCards['traditional-dance']);
                 updatePageCardContent('health-content-page', pageCards['health']);
                 updatePageCardContent('other-movements-content-page', pageCards['other-movements']);
+                updatePageCardContent('wt-poomsae-selection-page', pageCards['wt-poomsae']);
                 updatePageCardContent('black-belt-poomsae-content-page', pageCards['black-belt-poomsae']);
                 updatePageCardContent('itf-color-belt-content-page', pageCards['itf-color-belt']);
                 updatePageCardContent('itf-black-belt-content-page', pageCards['itf-black-belt']);
@@ -653,7 +765,7 @@
         }
 
         // 특정 페이지의 카드 내용 업데이트
-        function updatePageCardContent(pageId, cards) {
+        window.updatePageCardContent = function updatePageCardContent(pageId, cards) {
             if (!cards || cards.length === 0) {
                 console.log(`${pageId}: 카드 데이터 없음`);
                 return;
@@ -683,16 +795,35 @@
                     }
                 }
 
-                // 제목 업데이트
-                const title = article.querySelector('.card-title');
-                if (title && card.title) {
-                    title.textContent = card.title;
+                // 현재 언어 가져오기
+                const lang = window.currentLanguage || localStorage.getItem('language') || 'ko';
+
+                // 제목 업데이트 (현재 언어에 따라)
+                const titleElement = article.querySelector('.card-title');
+                if (titleElement) {
+                    let titleText = card.title || '';
+                    if (lang === 'ko' && card.titleKo) {
+                        titleText = card.titleKo;
+                    } else if (lang === 'en' && card.titleEn) {
+                        titleText = card.titleEn;
+                    } else if (lang === 'zh' && card.titleZh) {
+                        titleText = card.titleZh;
+                    }
+                    titleElement.textContent = titleText;
                 }
 
-                // 설명 업데이트
+                // 설명 업데이트 (현재 언어에 따라)
                 const description = article.querySelector('.card-description p');
-                if (description && card.description) {
-                    description.textContent = card.description;
+                if (description) {
+                    let descText = card.description || '';
+                    if (lang === 'ko' && card.descriptionKo) {
+                        descText = card.descriptionKo;
+                    } else if (lang === 'en' && card.descriptionEn) {
+                        descText = card.descriptionEn;
+                    } else if (lang === 'zh' && card.descriptionZh) {
+                        descText = card.descriptionZh;
+                    }
+                    description.textContent = descText;
                 }
             });
         }
@@ -728,6 +859,16 @@
                     features.forEach((feature, index) => {
                         console.log(`카드 ${index + 1} 생성:`, feature);
 
+                        // 현재 언어에 따라 제목 선택
+                        let title = feature.title;
+                        if (currentLanguage === 'ko') {
+                            title = feature.titleKo || feature.title;
+                        } else if (currentLanguage === 'en') {
+                            title = feature.titleEn || feature.title;
+                        } else if (currentLanguage === 'zh') {
+                            title = feature.titleZh || feature.title;
+                        }
+
                         const li = document.createElement('li');
                         li.className = 'comparison-item why-card visible';
                         li.style.cssText = 'width: calc(33.33% - 16px); min-width: 320px;';
@@ -737,18 +878,21 @@
                             <div class="card-inner-vertical">
                                 <div class="image-container">
                                     <img src="${feature.iconUrl}"
-                                         alt="${feature.title}"
+                                         alt="${title}"
                                          class="feature-image"
-                                         onerror="this.src='https://via.placeholder.com/1024x512/4A90E2/FFFFFF?text=${encodeURIComponent(feature.title)}'">
+                                         onerror="this.src='https://via.placeholder.com/1024x512/4A90E2/FFFFFF?text=${encodeURIComponent(title)}'">
                                 </div>
                                 <div class="title-container">
-                                    <h3 class="feature-title-only">${feature.title}</h3>
+                                    <h3 class="feature-title-only">${title}</h3>
                                 </div>
                             </div>
                         `;
 
                         comparisonList.appendChild(li);
                     });
+
+                    // 전역 변수에 저장 (언어 전환 시 다시 렌더링하기 위해)
+                    window.whyFeaturesData = features;
 
                     console.log(`✅ Loaded ${features.length} why features from Firestore`);
                 } else {
@@ -761,6 +905,122 @@
             }
 
             console.log('=== loadWhyFeatures 함수 종료 ===');
+        }
+
+        // 사용자 후기 데이터 로드 및 렌더링
+        async function loadTestimonials() {
+            console.log('=== loadTestimonials 함수 시작 ===');
+
+            const container = document.getElementById('testimonials-container');
+            if (!container) {
+                console.warn('testimonials-container를 찾을 수 없습니다.');
+                return;
+            }
+
+            try {
+                const { collection, query, where, orderBy, getDocs, doc, getDoc } = window.firestoreUtils;
+                const db = window.firebaseDB;
+
+                // 섹션 제목 로드
+                const sectionTitleDocRef = doc(db, 'settings', 'testimonials_section');
+                const sectionTitleDoc = await getDoc(sectionTitleDocRef);
+
+                if (sectionTitleDoc.exists()) {
+                    const sectionData = sectionTitleDoc.data();
+                    window.testimonialsSectionTitle = {
+                        ko: sectionData.titleKo || '사용자들의 생생한 경험',
+                        en: sectionData.titleEn || 'Real User Experiences'
+                    };
+
+                    // 현재 언어에 맞게 제목 표시
+                    const titleElement = document.querySelector('[data-i18n="testimonials-title"]');
+                    if (titleElement) {
+                        const lang = currentLanguage || 'ko';
+                        titleElement.textContent = lang === 'ko' ? window.testimonialsSectionTitle.ko : window.testimonialsSectionTitle.en;
+                    }
+                } else {
+                    window.testimonialsSectionTitle = {
+                        ko: '사용자들의 생생한 경험',
+                        en: 'Real User Experiences'
+                    };
+                }
+
+                // 후기 목록 로드
+                const testimonialsRef = collection(db, 'testimonials');
+                const q = query(testimonialsRef, where('isActive', '==', true), orderBy('order', 'asc'));
+                const snapshot = await getDocs(q);
+
+                const testimonials = [];
+                snapshot.forEach(docSnap => {
+                    testimonials.push({
+                        id: docSnap.id,
+                        ...docSnap.data()
+                    });
+                });
+
+                console.log('로드된 후기 개수:', testimonials.length);
+
+                // 전역 변수에 저장 (언어 전환 시 다시 렌더링하기 위해)
+                window.testimonialsData = testimonials;
+
+                if (window.renderTestimonials) {
+                    window.renderTestimonials(testimonials);
+                }
+
+            } catch (error) {
+                console.error('후기 로드 실패:', error);
+                // 에러 발생 시 로딩 스켈레톤 제거
+                container.innerHTML = '<p class="text-gray-500 col-span-full">후기를 불러오는데 실패했습니다.</p>';
+            }
+
+            console.log('=== loadTestimonials 함수 종료 ===');
+        }
+
+        // 사용자 후기 렌더링
+        window.renderTestimonials = function renderTestimonials(testimonials) {
+            const container = document.getElementById('testimonials-container');
+            if (!container) return;
+
+            if (testimonials.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 col-span-full">등록된 후기가 없습니다.</p>';
+                return;
+            }
+
+            // 현재 언어에 따라 표시할 텍스트 선택
+            const lang = window.currentLanguage || localStorage.getItem('language') || 'ko';
+
+            container.innerHTML = testimonials.map(testimonial => {
+                let title = testimonial.title;
+                let content = testimonial.content;
+                let author = testimonial.author;
+                if (lang === 'ko') {
+                    title = testimonial.titleKo || testimonial.title;
+                    content = testimonial.contentKo || testimonial.content;
+                    author = testimonial.authorKo || testimonial.author;
+                } else if (lang === 'en') {
+                    title = testimonial.titleEn || testimonial.title;
+                    content = testimonial.contentEn || testimonial.content;
+                    author = testimonial.authorEn || testimonial.author;
+                } else if (lang === 'zh') {
+                    title = testimonial.titleZh || testimonial.title;
+                    content = testimonial.contentZh || testimonial.content;
+                    author = testimonial.authorZh || testimonial.author;
+                }
+
+                return `
+                    <div class="card-style">
+                        <img src="${testimonial.imageUrl}"
+                             alt="${title}"
+                             class="rounded-full mx-auto mt-6 mb-4 w-20 h-20 object-cover"
+                             onerror="this.src='https://placehold.co/100x100/CCCCCC/666666?text=User'">
+                        <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">${title}</h3>
+                        <p class="text-gray-700 mt-2">
+                            ${content}
+                        </p>
+                        <p class="text-gray-500 text-sm mt-4">- ${author}</p>
+                    </div>
+                `;
+            }).join('');
         }
 
         // 페이지 로드 시 카드 데이터 및 영상 데이터 로드
@@ -780,6 +1040,13 @@
             } catch (error) {
                 console.error('❌ loadWhyFeatures 호출 중 에러:', error);
             }
+
+            console.log('🎯 loadTestimonials 호출 시작');
+            try {
+                loadTestimonials();
+            } catch (error) {
+                console.error('❌ loadTestimonials 호출 중 에러:', error);
+            }
         });
     </script>
 
@@ -793,6 +1060,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <!-- Noto Sans KR (한글 제목/본문/버튼) -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Noto Sans SC (중국어 간체) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
     <!-- Roboto (영문 버튼) -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
 
@@ -867,7 +1136,7 @@
 
         body {
             /* 기본 본문 폰트 설정 */
-            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            font-family: 'Inter', 'Noto Sans KR', 'Noto Sans SC', sans-serif;
             font-weight: 400; /* Regular */
             background-color: var(--color-light-grey);
             color: var(--color-dark-grey);
@@ -883,25 +1152,25 @@
             /* Anton은 보통 굵게 나옴 */
         }
         .hero-content p {
-            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            font-family: 'Inter', 'Noto Sans KR', 'Noto Sans SC', sans-serif;
             font-weight: 400; /* Regular */
         }
 
         /* 제목 (h1, h2, h3) */
         h1, h2, h3 {
-            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            font-family: 'Inter', 'Noto Sans KR', 'Noto Sans SC', sans-serif;
             font-weight: 700; /* Bold */
         }
         /* 페이지 헤더의 h1은 이미 bold 스타일이 적용되어 있으므로 추가 조정을 하지 않습니다. */
         header h1 {
-            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            font-family: 'Inter', 'Noto Sans KR', 'Noto Sans SC', sans-serif;
             font-weight: 700; /* Bold */
         }
 
 
         /* 버튼 */
         .btn-primary, .btn-secondary, .btn-text-link {
-            font-family: 'Roboto', 'Noto Sans KR', sans-serif;
+            font-family: 'Roboto', 'Noto Sans KR', 'Noto Sans SC', sans-serif;
             font-weight: 700; /* Bold */
         }
         /* 폰트 적용 후 기존 font-bold 클래스는 유지하여 시각적 일관성 유지 */
@@ -1057,18 +1326,6 @@
             justify-content: center;
             background-size: cover;
             background-position: center;
-        }
-        .video-placeholder::before {
-            content: '▶';
-            position: absolute;
-            font-size: 4.5rem; /* Larger play icon */
-            color: rgba(255, 255, 255, 0.85); /* Slightly brighter */
-            pointer-events: none;
-            z-index: 10;
-            transition: color 0.2s ease-in-out;
-        }
-        .video-placeholder:hover::before {
-            color: rgba(255, 255, 255, 1);
         }
         /* Re-added background images for poomsae previews */
         .poomsae-1-bg { background-image: url('https://metamotion.io/stepmaster/wp-content/uploads/2025/07/small_TK1_2560X1440.jpg'); }
@@ -1350,6 +1607,18 @@
         .custom-alert-box button:hover {
             background-color: #2980b9;
         }
+
+        /* 네비게이션 드롭다운 메뉴 hover 상태 유지를 위한 스타일 */
+        .relative.group > div[class*="absolute"] {
+            padding-top: 0.5rem; /* mt-2와 동일한 8px 패딩 */
+            margin-top: 0 !important; /* mt-2 제거 */
+        }
+
+        /* 드롭다운 첫 번째 항목의 상단 간격 조정 */
+        .relative.group > div[class*="absolute"] > a:first-child,
+        .relative.group > div[class*="absolute"] > button:first-child {
+            margin-top: 0.5rem; /* 시각적 간격 유지 */
+        }
     </style>
 </head>
 <body>
@@ -1614,11 +1883,11 @@
                 <!-- 데스크톱 메뉴 -->
                 <div class="hidden md:flex items-center space-x-8">
                     <a href="#" onclick="showPage('landing-page'); return false;" class="nav-link text-gray-700 hover:text-primary-blue transition">
-                        홈
+                        <span data-i18n="home">홈</span>
                     </a>
                     <div class="relative group">
                         <button class="nav-link text-gray-700 hover:text-primary-blue transition flex items-center">
-                            태권도
+                            <span data-i18n="taekwondo">태권도</span>
                             <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                             </svg>
@@ -1632,7 +1901,7 @@
                     </div>
                     <div class="relative group">
                         <button class="nav-link text-gray-700 hover:text-primary-blue transition flex items-center">
-                            요가
+                            <span data-i18n="yoga">요가</span>
                             <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                             </svg>
@@ -1643,12 +1912,12 @@
                             <a href="#" onclick="showPage('calm-restore-yoga-content-page'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-b-lg">Calm & Restore Series</a>
                         </div>
                     </div>
-                    <a href="#" onclick="showPage('taichi-content-page'); return false;" class="nav-link text-gray-700 hover:text-primary-blue transition">
-                        태극권
+                    <a href="#" onclick="showPage('taichi-style-selection-page'); return false;" class="nav-link text-gray-700 hover:text-primary-blue transition">
+                        <span data-i18n="taichi">태극권</span>
                     </a>
                     <div class="relative group">
                         <button class="nav-link text-gray-700 hover:text-primary-blue transition flex items-center">
-                            댄스
+                            <span data-i18n="dance">댄스</span>
                             <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                             </svg>
@@ -1661,7 +1930,7 @@
                     </div>
                     <div class="relative group">
                         <button class="nav-link text-gray-700 hover:text-primary-blue transition flex items-center">
-                            헬스
+                            <span data-i18n="health">헬스</span>
                             <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                             </svg>
@@ -1678,8 +1947,25 @@
 
                 <!-- 우측 버튼들 -->
                 <div class="hidden md:flex items-center space-x-4">
+                    <!-- 언어 전환 드롭다운 -->
+                    <div class="relative">
+                        <button id="language-dropdown-button" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition" onclick="toggleLanguageDropdown()">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+                            </svg>
+                            <span id="language-text" class="font-semibold">한국어</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="language-dropdown" class="hidden absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                            <button onclick="changeLanguage('ko')" class="w-full text-left px-4 py-2 hover:bg-gray-100 rounded-t-lg transition">한국어</button>
+                            <button onclick="changeLanguage('en')" class="w-full text-left px-4 py-2 hover:bg-gray-100 transition">English</button>
+                            <button onclick="changeLanguage('zh')" class="w-full text-left px-4 py-2 hover:bg-gray-100 rounded-b-lg transition">中文</button>
+                        </div>
+                    </div>
                     <button id="login-button" class="bg-primary-blue text-white px-6 py-2 rounded-lg font-semibold hover:bg-opacity-90 transition" onclick="openAuthModal('login')">
-                        로그인
+                        <span data-i18n="login">로그인</span>
                     </button>
                 </div>
 
@@ -1728,7 +2014,7 @@
                     </div>
                 </div>
 
-                <a href="#" onclick="showPage('taichi-content-page'); toggleMobileMenu(); return false;" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">태극권</a>
+                <a href="#" onclick="showPage('taichi-style-selection-page'); toggleMobileMenu(); return false;" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">태극권</a>
 
                 <div class="px-3 py-2">
                     <button onclick="toggleMobileSubmenu('mobile-dance')" class="flex justify-between items-center w-full text-gray-700">
@@ -1760,9 +2046,26 @@
                     </div>
                 </div>
 
-                <div class="pt-4 pb-2">
+                <div class="pt-4 pb-2 space-y-2">
+                    <!-- 언어 전환 드롭다운 (모바일) -->
+                    <div class="relative">
+                        <button id="mobile-language-dropdown-button" class="w-full flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition" onclick="toggleMobileLanguageDropdown()">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+                            </svg>
+                            <span id="mobile-language-text" class="font-semibold">한국어</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="mobile-language-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                            <button onclick="changeLanguage('ko')" class="w-full text-center px-4 py-2 hover:bg-gray-100 rounded-t-lg transition">한국어</button>
+                            <button onclick="changeLanguage('en')" class="w-full text-center px-4 py-2 hover:bg-gray-100 transition">English</button>
+                            <button onclick="changeLanguage('zh')" class="w-full text-center px-4 py-2 hover:bg-gray-100 rounded-b-lg transition">中文</button>
+                        </div>
+                    </div>
                     <button id="mobile-login-button" class="w-full bg-primary-blue text-white px-6 py-2 rounded-lg font-semibold hover:bg-opacity-90 transition" onclick="openAuthModal('login')">
-                        로그인
+                        <span data-i18n="login">로그인</span>
                     </button>
                 </div>
             </div>
@@ -1794,9 +2097,8 @@
                         </div>
                     </div>
 
-                    <!-- 좌측 하단 버튼 (무료 체험, 1분 데모) -->
+                    <!-- 좌측 하단 버튼 (1분 데모) -->
                     <div class="absolute bottom-8 left-6 flex flex-wrap gap-3 z-20">
-                        <a href="#cta-section" class="btn-primary" aria-label="무료 체험 시작하기">무료 체험 시작하기</a>
                         <a href="#reel-video-2" class="btn-secondary" aria-label="1분 데모 보기">1분 데모 보기</a>
                     </div>
                 </div>
@@ -1836,10 +2138,6 @@
                             allowfullscreen>
                         </iframe>
                     </div>
-
-                    <div class="mt-6">
-                        <a href="#cta-section" class="btn-primary" aria-label="내 아바타로 체험하기">내 아바타로 체험하기</a>
-                    </div>
                 </div>
             </section>
 
@@ -1858,9 +2156,9 @@
                         </article>
                         <!-- 구독 -->
                         <article class="rounded-xl shadow-lg p-6 bg-white text-center">
-                            <h3 class="text-2xl font-bold">올인원 구독 첫 해 40% 할인</h3>
+                            <h3 class="text-2xl font-bold">올인원 구독 첫해 10% 할인</h3>
                             <p class="mt-2 text-black/80">전체 콘텐츠 무제한 + 신규 업데이트</p>
-                            <p class="mt-1 text-sm text-black/60">이벤트 기간: ~2025-08-31</p>
+                            <p class="mt-1 text-sm text-black/60">이벤트 기간 : ~ 26.8.31</p>
                             <div class="mt-4">
                                 <a href="#" onclick="showPage('discount-code-all-in-one-page'); return false;" class="btn-primary inline-block">할인받기</a>
                             </div>
@@ -1951,89 +2249,38 @@
 
             <section class="py-16 md:py-24 bg-[var(--color-light-grey)]">
                 <div class="container mx-auto px-4 text-center">
-                    <h2 class="text-3xl md:text-4xl font-bold text-[var(--color-primary-blue)] mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-[var(--color-primary-blue)] mb-12" data-i18n="testimonials-title">
                         사용자들의 생생한 경험
                     </h2>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div id="testimonials-container" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <!-- 후기 카드가 여기에 동적으로 로드됩니다 -->
                         <div class="card-style">
-                            <!--  -->
-                            <img src="https://placehold.co/100x100/A9D4FF/333333?text=사범님" alt="고단자 사범 인터뷰" class="rounded-full mx-auto mb-4">
-                            <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">“이것이 미래의 훈련입니다.”</h3>
-                            <p class="text-gray-700 mt-2">
-                                "수십 년간 태권도를 수련했지만, StepMaster는 제가 놓쳤던 미세한 자세까지 잡아줍니다.
-                                마치 옆에서 개인 코치가 지도하는 것 같아요."
-                            </p>
-                            <p class="text-gray-500 text-sm mt-4">- 김태권 사범 (태권도 7단)</p>
+                            <div class="animate-pulse">
+                                <div class="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4"></div>
+                                <div class="h-6 bg-gray-300 rounded mx-auto mb-2" style="width: 70%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto mb-1" style="width: 90%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto mb-1" style="width: 85%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto" style="width: 40%;"></div>
+                            </div>
                         </div>
                         <div class="card-style">
-                            <!--  -->
-                            <img src="https://placehold.co/100x100/FFC107/333333?text=요가강사" alt="요가 강사 후기" class="rounded-full mx-auto mb-4">
-                            <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">“집에서도 완벽한 요가를!”</h3>
-                            <p class="text-gray-700 mt-2">
-                                "요가 동작은 정확성이 생명인데, StepMaster의 AI 피드백 덕분에 혼자서도 완벽한 아사나를 만들 수 있게 되었어요.
-                                수강생들에게도 추천하고 있습니다."
-                            </p>
-                            <p class="text-gray-500 text-sm mt-4">- 박요가 강사 (국제 요가 자격증 보유)</p>
+                            <div class="animate-pulse">
+                                <div class="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4"></div>
+                                <div class="h-6 bg-gray-300 rounded mx-auto mb-2" style="width: 65%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto mb-1" style="width: 85%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto mb-1" style="width: 90%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto" style="width: 45%;"></div>
+                            </div>
                         </div>
                         <div class="card-style">
-                            <!--  -->
-                            <img src="https://placehold.co/100x100/4A90E2/FFFFFF?text=VR유저" alt="VR 트래커 사용자 리뷰" class="rounded-full mx-auto mb-4">
-                            <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">“운동이 이렇게 재미있을 줄이야!”</h3>
-                            <p class="text-gray-700 mt-2">
-                                "VR 기기로 게임만 하다가 StepMaster를 접했는데, 정말 신세계입니다.
-                                운동이 지루하지 않고, 매일매일 실력이 느는 게 느껴져요. 강력 추천합니다!"
-                            </p>
-                            <p class="text-gray-500 text-sm mt-4">- 이가상 (VR 트래커 사용자)</p>
+                            <div class="animate-pulse">
+                                <div class="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4"></div>
+                                <div class="h-6 bg-gray-300 rounded mx-auto mb-2" style="width: 75%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto mb-1" style="width: 80%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto mb-1" style="width: 88%;"></div>
+                                <div class="h-4 bg-gray-200 rounded mx-auto" style="width: 35%;"></div>
+                            </div>
                         </div>
-                        <!-- New Testimonial 1 -->
-                        <div class="card-style">
-                            <img src="https://placehold.co/100x100/FFDDC1/333333?text=댄서" alt="댄서 리뷰" class="rounded-full mx-auto mb-4">
-                            <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">“안무 연습의 혁명!”</h3>
-                            <p class="text-gray-700 mt-2">
-                                "새로운 안무를 익히는 데 항상 어려움이 있었는데, StepMaster의 VR 튜토리얼과 템포 분석 덕분에 훨씬 빠르게 마스터할 수 있었어요. 정말 놀랍습니다!"
-                            </p>
-                            <p class="text-gray-500 text-sm mt-4">- 최댄서 (스트릿 댄스 크루 리더)</p>
-                        </div>
-                        <!-- New Testimonial 2 -->
-                        <div class="card-style">
-                            <img src="https://placehold.co/100x100/D1FFD1/333333?text=헬스트레이너" alt="헬스 트레이너 리뷰" class="rounded-full mx-auto mb-4">
-                            <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">“정확한 자세, 부상 걱정 끝!”</h3>
-                            <p class="text-gray-700 mt-2">
-                                "헬스 동작은 자세가 정말 중요한데, StepMaster의 근육 부위별 트래킹 기능으로 회원들이 정확한 자세를 잡는 데 큰 도움을 받고 있습니다. 부상 위험도 줄었어요."
-                            </p>
-                            <p class="text-gray-500 text-sm mt-4">- 김헬스 (피트니스 트레이너)</p>
-                        </div>
-                        <!-- New Testimonial 3 (Added) -->
-                        <div class="card-style">
-                            <img src="https://placehold.co/100x100/C1D1FF/333333?text=일반사용자" alt="일반 사용자 리뷰" class="rounded-full mx-auto mb-4">
-                            <h3 class="text-xl font-bold text-[var(--color-dark-grey)]">“다양한 동작, 실생활에 바로 적용!”</h3>
-                            <p class="text-gray-700 mt-2">
-                                "춤, 운동뿐만 아니라 워킹이나 제스처 같은 일상 동작까지 배울 수 있어서 정말 유용해요. 지루할 틈 없이 새로운 도전을 할 수 있게 해줍니다!"
-                            </p>
-                            <p class="text-gray-500 text-sm mt-4">- 박일상 (일반 사용자)</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="cta-section" class="py-16 bg-[var(--color-primary-blue)] text-white">
-                <div class="container mx-auto px-6 text-center">
-                    <h2 class="text-3xl md:text-4xl font-extrabold">지금 바로 StepMaster를 경험하세요!</h2>
-                    <p class="mt-3 text-white/90">무료 체험으로 AI 기반 VR 동작 교육의 혁신을 직접 느껴보세요.</p>
-
-                    <form id="freeTrialForm" class="mt-6 max-w-md mx-auto">
-                        <input id="emailInput" type="email" required placeholder="이메일 주소를 입력해주세요"
-                               class="w-full px-4 py-3 rounded-lg text-black focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-yellow)]" aria-label="이메일 입력">
-                        <button type="submit" class="btn-primary w-full mt-3">무료 체험 링크 받기</button>
-                    </form>
-
-                    <p id="emailConfirmation" class="hidden mt-4 text-green-300">
-                        테스트 이메일을 <strong id="confirmedEmail"></strong> 로 발송했습니다.
-                    </p>
-
-                    <div class="mt-6 flex justify-center gap-3 flex-wrap">
-                        <a href="#" class="btn-secondary" aria-label="StepMaster 앱 다운로드">앱 다운로드</a>
-                        <a href="#content-modules" class="btn-text-link" aria-label="모든 콘텐츠 둘러보기">모든 콘텐츠 보기 →</a>
                     </div>
                 </div>
             </section>
@@ -2084,51 +2331,99 @@
                     <p class="text-lg md:text-xl text-[var(--color-primary-blue)] mb-10 text-center">
                         어떤 태권도 스타일을 수련하시겠습니까?
                     </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto w-full">
-                        <!-- WT Card -->
-                        <article class="block w-full card-style" role="article" aria-label="WT 태권도 품새 학습 카드">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto w-full">
+                        <!-- WT 태극 품새 Card -->
+                        <article class="block w-full card-style" role="article" aria-label="WT 태극 품새 학습 카드">
                             <div class="card-image-container taekwondo-teaser-bg">
-                                <img src="https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png"
-                                     alt="WT 태권도 품새 학습 카드"
+                                <img src="https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Color_CardImage.jpg"
+                                     alt="WT 태극 품새 학습 카드"
                                      class="card-image"
                                      loading="lazy">
                             </div>
                             <div class="card-content content-variant">
-                                <h3 class="card-title">WT (세계태권도연맹)</h3>
+                                <h3 class="card-title">WT 태극 품새</h3>
                                 <div class="card-description">
-                                    <p>공인 품새 커리큘럼</p>
-                                    <p>템포·자세 분석</p>
-                                    <p>현대적 스포츠 태권도</p>
+                                    <p>태극 1장~8장</p>
+                                    <p>유급자 품새</p>
+                                    <p>기본 동작 및 기술</p>
                                 </div>
                                 <div class="card-cta">
                                     <a href="#"
-                                       onclick="showPage('wt-poomsae-type-selection-page'); return false;"
+                                       onclick="showPage('wt-poomsae-selection-page'); return false;"
                                        class="btn-primary"
-                                       role="button">WT 품새 시작하기</a>
+                                       role="button">시작하기</a>
                                 </div>
                             </div>
                         </article>
 
-                        <!-- ITF Card -->
-                        <article class="block w-full card-style" role="article" aria-label="ITF 태권도 패턴 학습 카드">
+                        <!-- WT 고단자 품새 Card -->
+                        <article class="block w-full card-style" role="article" aria-label="WT 고단자 품새 학습 카드">
                             <div class="card-image-container taekwondo-teaser-bg">
-                                <img src="https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png"
-                                     alt="ITF 태권도 패턴 학습 카드"
+                                <img src="https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Black_CardImage.jpg"
+                                     alt="WT 고단자 품새 학습 카드"
                                      class="card-image"
                                      loading="lazy">
                             </div>
                             <div class="card-content content-variant">
-                                <h3 class="card-title">ITF (국제태권도연맹)</h3>
+                                <h3 class="card-title">WT 고단자 품새</h3>
                                 <div class="card-description">
-                                    <p>공인 패턴 커리큘럼</p>
-                                    <p>전통 무술 기반</p>
-                                    <p>24개 정형 패턴</p>
+                                    <p>고려, 금강, 태백 등</p>
+                                    <p>흑대 1단~9단</p>
+                                    <p>고급 기술 및 형식</p>
                                 </div>
                                 <div class="card-cta">
                                     <a href="#"
-                                       onclick="showPage('itf-pattern-selection-page'); return false;"
+                                       onclick="showPage('black-belt-poomsae-content-page'); return false;"
                                        class="btn-primary"
-                                       role="button">ITF 패턴 시작하기</a>
+                                       role="button">시작하기</a>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- ITF 컬러벨트 Card -->
+                        <article class="block w-full card-style" role="article" aria-label="ITF 컬러벨트 패턴 학습 카드">
+                            <div class="card-image-container taekwondo-teaser-bg">
+                                <img src="https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png"
+                                     alt="ITF 컬러벨트 패턴 학습 카드"
+                                     class="card-image"
+                                     loading="lazy">
+                            </div>
+                            <div class="card-content content-variant">
+                                <h3 class="card-title">ITF 컬러벨트</h3>
+                                <div class="card-description">
+                                    <p>천지, 단군, 도산 등</p>
+                                    <p>유급자 패턴</p>
+                                    <p>전통 무술 기반</p>
+                                </div>
+                                <div class="card-cta">
+                                    <a href="#"
+                                       onclick="showPage('itf-color-belt-content-page'); return false;"
+                                       class="btn-primary"
+                                       role="button">시작하기</a>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- ITF 블랙벨트 Card -->
+                        <article class="block w-full card-style" role="article" aria-label="ITF 블랙벨트 패턴 학습 카드">
+                            <div class="card-image-container taekwondo-teaser-bg">
+                                <img src="https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png"
+                                     alt="ITF 블랙벨트 패턴 학습 카드"
+                                     class="card-image"
+                                     loading="lazy">
+                            </div>
+                            <div class="card-content content-variant">
+                                <h3 class="card-title">ITF 블랙벨트</h3>
+                                <div class="card-description">
+                                    <p>광개, 포은, 계백 등</p>
+                                    <p>흑대 1단~9단</p>
+                                    <p>고급 패턴 기술</p>
+                                </div>
+                                <div class="card-cta">
+                                    <a href="#"
+                                       onclick="showPage('itf-black-belt-content-page'); return false;"
+                                       class="btn-primary"
+                                       role="button">시작하기</a>
                                 </div>
                             </div>
                         </article>
@@ -2269,9 +2564,6 @@
                 </div>
             </header>
             <main class="container mx-auto px-4 py-12 md:py-16 flex-grow">
-                <p class="text-center text-lg md:text-xl text-[var(--color-primary-blue)] mb-10">
-                    StepMaster의 AI 기반 WT 태권도 컬러 벨트 품새 레슨을 통해 정확하고 체계적인 훈련을 경험하세요.
-                </p>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     <!-- Poomsae 1 -->
                     <article class="card-style" role="article" aria-label="태극 1장 학습 카드">
@@ -2414,9 +2706,6 @@
                 </div>
             </header>
             <main class="container mx-auto px-4 py-12 md:py-16 flex-grow">
-                <p class="text-center text-lg md:text-xl text-[var(--color-primary-blue)] mb-10">
-                    StepMaster의 AI 기반 WT 태권도 블랙 벨트 품새 레슨을 통해 정확하고 체계적인 훈련을 경험하세요.
-                </p>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     <!-- Poomsae Koryo -->
                     <article class="card-style" role="article" aria-label="고려 학습 카드">
@@ -2661,9 +2950,6 @@
                 </div>
             </header>
             <main class="container mx-auto px-4 py-12 md:py-16 flex-grow flex flex-col justify-center items-center">
-                <p class="text-center text-lg md:text-xl text-[var(--color-primary-blue)] mb-10">
-                    StepMaster의 AI 기반 ITF 컬러 벨트 패턴 레슨을 통해 정확하고 체계적인 훈련을 경험하세요.
-                </p>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     <!-- Pattern 1: Chon-Ji -->
                     <article class="card-style" role="article" aria-label="천지 (Chon-Ji) 학습 카드">
@@ -2817,9 +3103,6 @@
                 </div>
             </header>
             <main class="container mx-auto px-4 py-12 md:py-16 flex-grow flex flex-col justify-center items-center">
-                <p class="text-center text-lg md:text-xl text-[var(--color-primary-blue)] mb-10">
-                    StepMaster의 AI 기반 ITF 블랙 벨트 패턴 레슨을 통해 정확하고 체계적인 훈련을 경험하세요.
-                </p>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                     <!-- Pattern 1: Gwang-Gae -->
                     <article class="card-style" role="article" aria-label="광개 (Gwang-Gae) 학습 카드">
@@ -4711,40 +4994,6 @@
                     });
                 }
 
-                // Free Trial Form Submission Handler
-                const freeTrialForm = document.getElementById('freeTrialForm');
-                const emailInput = document.getElementById('emailInput');
-                const emailConfirmation = document.getElementById('emailConfirmation');
-                const confirmedEmail = document.getElementById('confirmedEmail');
-
-                if (freeTrialForm) {
-                    freeTrialForm.addEventListener('submit', async (event) => {
-                        event.preventDefault(); // Prevent default form submission (page reload)
-                        const emailAddress = emailInput.value;
-                        if (emailAddress) {
-                            try {
-                                // Firestore에 이메일 저장
-                                if (window.firebaseDB) {
-                                    const { collection, addDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-                                    await addDoc(collection(window.firebaseDB, 'email_signups'), {
-                                        email: emailAddress,
-                                        timestamp: new Date().toISOString(),
-                                        source: 'legacy_free_trial_form',
-                                        userAgent: navigator.userAgent,
-                                        language: navigator.language
-                                    });
-                                    console.log('이메일이 Firestore에 저장되었습니다:', emailAddress);
-                                }
-                            } catch (error) {
-                                console.error('이메일 저장 실패:', error);
-                            }
-
-                            confirmedEmail.textContent = emailAddress;
-                            emailConfirmation.classList.remove('hidden'); // Show confirmation message
-                            emailInput.value = ''; // Clear the input field
-                        }
-                    });
-                }
 
                 // Vimeo Autoplay on Scroll
                 const vimeoSection = document.getElementById('reel-video-2');
@@ -5540,7 +5789,7 @@
                 'burn-build-yoga-content-page': '요가',
                 'hatha-yoga-content-page': '요가',
                 'calm-restore-yoga-content-page': '요가',
-                'taichi-content-page': '태극권',
+                'taichi-style-selection-page': '태극권',
                 'dance-style-selection-page': '댄스',
                 'health-content-page': '헬스'
             };
@@ -5762,44 +6011,371 @@
             });
         }
 
-        // 리드 캡처 폼 처리(실제 API 연동은 TODO)
-        const form = document.getElementById('freeTrialForm');
-        if(form){
-            const input = document.getElementById('emailInput');
-            const ok = document.getElementById('emailConfirmation');
-            const confirmedEmail = document.getElementById('confirmedEmail');
-            form.addEventListener('submit', async (e)=>{
-                e.preventDefault();
-                if(!input.value) return;
+        // ==================== 다국어 지원 시스템 ====================
+        // 기본 번역 (Firestore 로딩 실패 시 사용)
+        const defaultTranslations = {
+            ko: {
+                // 헤더/메뉴
+                home: '홈',
+                taekwondo: '태권도',
+                yoga: '요가',
+                taichi: '태극권',
+                dance: '댄스',
+                health: '헬스',
+                login: '로그인',
+                logout: '로그아웃',
 
-                const email = input.value;
+                // 태권도 서브메뉴
+                'wt-general': 'WT 일반품새',
+                'wt-blackbelt': 'WT 고단자 품새',
+                'itf-color': 'ITF 컬러벨트',
+                'itf-black': 'ITF 블랙벨트',
 
-                try {
-                    // Firestore에 이메일 저장
-                    if (window.firebaseDB) {
-                        const { collection, addDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-                        await addDoc(collection(window.firebaseDB, 'email_signups'), {
-                            email: email,
-                            timestamp: new Date().toISOString(),
-                            source: 'free_trial_form',
-                            userAgent: navigator.userAgent,
-                            language: navigator.language
-                        });
-                        console.log('이메일이 Firestore에 저장되었습니다:', email);
-                    }
+                // 요가 서브메뉴
+                'body-reset': 'Body Reset Series',
+                'burn-build': 'Burn & Build Series',
+                'calm-restore': 'Calm & Restore Series',
 
-                    confirmedEmail.textContent = email;
-                    ok.classList.remove('hidden');
-                    input.value = '';
-                } catch (error) {
-                    console.error('이메일 저장 실패:', error);
-                    // 에러가 발생해도 사용자에게는 성공 메시지 표시
-                    confirmedEmail.textContent = email;
-                    ok.classList.remove('hidden');
-                    input.value = '';
+                // 댄스 서브메뉴
+                'street-dance': '스트리트 댄스',
+                'social-dance': '사교댄스',
+                'traditional-dance': '전통무용',
+
+                // 헬스 서브메뉴
+                'basic-posture': '기초 자세 교정 모듈',
+                'intermediate-strength': '중급 근력운동 모듈',
+                'cardio-interval': '유산소 + 인터벌 트레이닝 모듈',
+                'rehab-safety': '재활 / 안전운동 모듈',
+                'community-game': '커뮤니티 & 게임화 모듈',
+
+                // 히어로 섹션
+                'hero-title': '몸을 훈련하고, 동작을 마스터하라.',
+                'hero-subtitle': '모션캡처 데이터로 검증된 커리큘럼과 AI 피드백. 태권도·요가·태극권·댄스까지 한 곳에서.',
+                'hero-description': '500MP 모캡 스튜디오 · 실시간 VR · 전문가 커리큘럼',
+                'discount-btn': '할인코드받기',
+                'demo-btn': '1분 데모 보기',
+                'explore-btn': '콘텐츠 구경하기 →',
+
+                // 프로모션
+                'promo-title': '런칭 기념 특별 프로모션',
+                'bundle-title': '3종 무브먼트 번들 30% 할인',
+                'bundle-desc': '태권도·요가·태극권·댄스 포함',
+                'bundle-update': '신규 콘텐츠 상시 업데이트 포함',
+                'bundle-btn': '번들 보기',
+                'subscription-title': '올인원 구독 첫해 10% 할인',
+                'subscription-desc': '전체 콘텐츠 무제한 + 신규 업데이트',
+                'event-period': '이벤트 기간 : ~ 26.8.31',
+                'discount-get-btn': '할인받기'
+            },
+            en: {
+                // Header/Menu
+                home: 'Home',
+                taekwondo: 'Taekwondo',
+                yoga: 'Yoga',
+                taichi: 'Tai Chi',
+                dance: 'Dance',
+                health: 'Fitness',
+                login: 'Login',
+                logout: 'Logout',
+
+                // Taekwondo submenu
+                'wt-general': 'WT Poomsae',
+                'wt-blackbelt': 'WT Black Belt',
+                'itf-color': 'ITF Color Belt',
+                'itf-black': 'ITF Black Belt',
+
+                // Yoga submenu
+                'body-reset': 'Body Reset Series',
+                'burn-build': 'Burn & Build Series',
+                'calm-restore': 'Calm & Restore Series',
+
+                // Dance submenu
+                'street-dance': 'Street Dance',
+                'social-dance': 'Social Dance',
+                'traditional-dance': 'Traditional Dance',
+
+                // Fitness submenu
+                'basic-posture': 'Basic Posture Correction',
+                'intermediate-strength': 'Intermediate Strength Training',
+                'cardio-interval': 'Cardio + Interval Training',
+                'rehab-safety': 'Rehabilitation / Safe Exercise',
+                'community-game': 'Community & Gamification',
+
+                // Hero section
+                'hero-title': 'Train Your Body. Master the Movement.',
+                'hero-subtitle': 'Motion capture validated curriculum with AI feedback. Taekwondo, Yoga, Tai Chi, Dance - all in one place.',
+                'hero-description': '500MP Motion Capture Studio · Real-time VR · Expert Curriculum',
+                'discount-btn': 'Get Discount Code',
+                'demo-btn': 'Watch 1-min Demo',
+                'explore-btn': 'Explore Content →',
+
+                // Promotion
+                'promo-title': 'Launch Special Promotion',
+                'bundle-title': '3 Movement Bundle 30% Off',
+                'bundle-desc': 'Taekwondo, Yoga, Tai Chi, Dance included',
+                'bundle-update': 'Regular new content updates included',
+                'bundle-btn': 'View Bundle',
+                'subscription-title': 'All-in-One Subscription 10% Off First Year',
+                'subscription-desc': 'Unlimited access to all content + new updates',
+                'event-period': 'Event Period: ~ Aug 31, 2026',
+                'discount-get-btn': 'Get Discount'
+            },
+            zh: {
+                // 标题/菜单
+                home: '首页',
+                taekwondo: '跆拳道',
+                yoga: '瑜伽',
+                taichi: '太极拳',
+                dance: '舞蹈',
+                health: '健身',
+                login: '登录',
+                logout: '退出',
+
+                // 跆拳道子菜单
+                'wt-general': 'WT 品势',
+                'wt-blackbelt': 'WT 黑带',
+                'itf-color': 'ITF 色带',
+                'itf-black': 'ITF 黑带',
+
+                // 瑜伽子菜单
+                'body-reset': 'Body Reset 系列',
+                'burn-build': 'Burn & Build 系列',
+                'calm-restore': 'Calm & Restore 系列',
+
+                // 舞蹈子菜单
+                'street-dance': '街舞',
+                'social-dance': '社交舞',
+                'traditional-dance': '传统舞蹈',
+
+                // 健身子菜单
+                'basic-posture': '基础姿势矫正模块',
+                'intermediate-strength': '中级力量训练模块',
+                'cardio-interval': '有氧+间歇训练模块',
+                'rehab-safety': '康复/安全运动模块',
+                'community-game': '社区&游戏化模块',
+
+                // 主页横幅
+                'hero-title': '训练身体，掌握动作。',
+                'hero-subtitle': '经动作捕捉验证的课程和AI反馈。跆拳道、瑜伽、太极拳、舞蹈——一站式体验。',
+                'hero-description': '500MP 动作捕捉工作室·实时VR·专家课程',
+                'discount-btn': '获取折扣码',
+                'demo-btn': '观看1分钟演示',
+                'explore-btn': '浏览内容 →',
+
+                // 促销
+                'promo-title': '发布特别促销',
+                'bundle-title': '3种运动套餐 30% 折扣',
+                'bundle-desc': '包含跆拳道、瑜伽、太极拳、舞蹈',
+                'bundle-update': '包含定期新内容更新',
+                'bundle-btn': '查看套餐',
+                'subscription-title': '全能订阅 首年10%折扣',
+                'subscription-desc': '无限访问所有内容+新更新',
+                'event-period': '活动期间：~ 2026年8月31日',
+                'discount-get-btn': '获取折扣'
+            }
+        };
+
+        // 실제 사용할 번역 객체 (Firestore에서 로드됨)
+        let translations = { ko: {}, en: {}, zh: {} };
+        let translationsLoaded = false;
+
+        // Firestore에서 번역 데이터 로드
+        async function loadTranslationsFromFirestore() {
+            try {
+                const { collection, getDocs } = window.firestoreUtils;
+                const db = window.firebaseDB;
+
+                if (!db) {
+                    console.warn('Firebase DB가 초기화되지 않았습니다. 기본 번역을 사용합니다.');
+                    translations = defaultTranslations;
+                    return;
+                }
+
+                const translationsRef = collection(db, 'translations');
+                const snapshot = await getDocs(translationsRef);
+
+                if (snapshot.empty) {
+                    console.log('번역 데이터가 없습니다. 기본 번역을 사용합니다.');
+                    translations = defaultTranslations;
+                    return;
+                }
+
+                // Firestore 데이터를 translations 객체 형식으로 변환
+                const ko = {};
+                const en = {};
+                const zh = {};
+
+                snapshot.forEach(doc => {
+                    const key = doc.id;
+                    const data = doc.data();
+                    if (data.ko) ko[key] = data.ko;
+                    if (data.en) en[key] = data.en;
+                    if (data.zh) zh[key] = data.zh;
+                });
+
+                translations.ko = { ...defaultTranslations.ko, ...ko };
+                translations.en = { ...defaultTranslations.en, ...en };
+                translations.zh = { ...defaultTranslations.zh, ...zh };
+
+                console.log('Firestore 번역 데이터 로드 완료');
+                translationsLoaded = true;
+            } catch (error) {
+                console.error('번역 데이터 로드 실패, 기본 번역 사용:', error);
+                translations = defaultTranslations;
+            }
+        }
+
+        // 현재 언어 상태 (전역)
+        window.currentLanguage = localStorage.getItem('language') || 'ko';
+
+        // 언어 드롭다운 토글 함수
+        function toggleLanguageDropdown() {
+            const dropdown = document.getElementById('language-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function toggleMobileLanguageDropdown() {
+            const dropdown = document.getElementById('mobile-language-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        // 언어 변경 함수
+        function changeLanguage(lang) {
+            window.currentLanguage = lang;
+            localStorage.setItem('language', lang);
+            applyLanguage(lang);
+
+            // 드롭다운 닫기
+            document.getElementById('language-dropdown')?.classList.add('hidden');
+            document.getElementById('mobile-language-dropdown')?.classList.add('hidden');
+        }
+
+        // 언어 적용 함수
+        function applyLanguage(lang) {
+            // 전역 언어 상태 업데이트
+            window.currentLanguage = lang;
+
+            const t = translations[lang];
+
+            // 언어 버튼 텍스트 업데이트
+            const langText = document.getElementById('language-text');
+            const mobileLangText = document.getElementById('mobile-language-text');
+            const languageNames = { ko: '한국어', en: 'English', zh: '中文' };
+            if (langText) langText.textContent = languageNames[lang];
+            if (mobileLangText) mobileLangText.textContent = languageNames[lang];
+
+            // data-i18n 속성을 가진 모든 요소 번역
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) {
+                    el.textContent = t[key];
                 }
             });
+
+            // 영상 섹션 다시 로드 (다국어 지원)
+            if (window.videoData) {
+                const videoSection = document.getElementById('reel-video-2');
+                if (videoSection) {
+                    const titleElement = videoSection.querySelector('h2');
+                    const descElement = videoSection.querySelector('p');
+
+                    let title = window.videoData.title;
+                    let description = window.videoData.description;
+                    if (lang === 'ko') {
+                        title = window.videoData.titleKo || window.videoData.title;
+                        description = window.videoData.descriptionKo || window.videoData.description;
+                    } else if (lang === 'en') {
+                        title = window.videoData.titleEn || window.videoData.title;
+                        description = window.videoData.descriptionEn || window.videoData.description;
+                    } else if (lang === 'zh') {
+                        title = window.videoData.titleZh || window.videoData.title;
+                        description = window.videoData.descriptionZh || window.videoData.description;
+                    }
+
+                    if (titleElement) titleElement.textContent = title;
+                    if (descElement) descElement.textContent = description;
+                }
+            }
+
+            // 히어로 섹션 다시 로드 (다국어 지원)
+            if (window.heroSlidesData && window.renderHeroSlides) {
+                window.renderHeroSlides(window.heroSlidesData);
+            }
+
+            // VR 레슨 카드 다시 렌더링 (다국어 지원)
+            if (window.cardsData && window.renderCards) {
+                window.renderCards('core-content-cards', window.cardsData.core, true);
+                window.renderCards('additional-content-cards', window.cardsData.additional, true);
+            }
+
+            // 페이지별 콘텐츠 카드 다시 로드 (다국어 지원)
+            if (window.pageCardsData && window.updatePageCardContent) {
+                Object.keys(window.pageCardsData).forEach(pageId => {
+                    const cards = window.pageCardsData[pageId];
+                    window.updatePageCardContent(pageId, cards);
+                });
+            }
+
+            // Why Features 다시 로드 (다국어 지원)
+            if (window.whyFeaturesData) {
+                const comparisonList = document.querySelector('#comparison ul');
+                if (comparisonList) {
+                    comparisonList.innerHTML = '';
+                    window.whyFeaturesData.forEach((feature, index) => {
+                        let title = feature.title;
+                        if (lang === 'ko') {
+                            title = feature.titleKo || feature.title;
+                        } else if (lang === 'en') {
+                            title = feature.titleEn || feature.title;
+                        } else if (lang === 'zh') {
+                            title = feature.titleZh || feature.title;
+                        }
+
+                        const li = document.createElement('li');
+                        li.className = 'comparison-item why-card visible';
+                        li.style.cssText = 'width: calc(33.33% - 16px); min-width: 320px;';
+                        li.style.transitionDelay = `${(index + 1) * 0.1}s`;
+
+                        li.innerHTML = `
+                            <div class="card-inner-vertical">
+                                <div class="image-container">
+                                    <img src="${feature.iconUrl}"
+                                         alt="${title}"
+                                         class="feature-image"
+                                         onerror="this.src='https://via.placeholder.com/1024x512/4A90E2/FFFFFF?text=${encodeURIComponent(title)}'">
+                                </div>
+                                <div class="title-container">
+                                    <h3 class="feature-title-only">${title}</h3>
+                                </div>
+                            </div>
+                        `;
+
+                        comparisonList.appendChild(li);
+                    });
+                }
+            }
+
+            // Testimonials 다시 로드 (다국어 지원)
+            if (window.testimonialsData && window.renderTestimonials) {
+                window.renderTestimonials(window.testimonialsData);
+            }
+
+            // Testimonials 섹션 제목 업데이트 (다국어 지원)
+            if (window.testimonialsSectionTitle) {
+                const titleElement = document.querySelector('[data-i18n="testimonials-title"]');
+                if (titleElement) {
+                    titleElement.textContent = lang === 'ko' ? window.testimonialsSectionTitle.ko : window.testimonialsSectionTitle.en;
+                }
+            }
         }
+
+        // 페이지 로드 시 번역 데이터 로드 및 언어 적용
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Firestore에서 번역 데이터 로드
+            await loadTranslationsFromFirestore();
+            // 로드 완료 후 언어 적용
+            applyLanguage(currentLanguage);
+        });
     </script>
 
 </body>

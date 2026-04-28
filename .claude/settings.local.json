@@ -15,7 +15,11 @@
       "Bash(nul)",
       "Bash(firebase --version:*)",
       "Bash(copy index.html publicindex.html)",
-      "Bash(copy publicindex.html index.html)"
+      "Bash(copy publicindex.html index.html)",
+      "Bash(firebase hosting:channel:list:*)",
+      "Bash(firebase hosting:sites:list:*)",
+      "WebFetch(domain:stepmaster.io)",
+      "Bash(fc:*)"
     ],
     "deny": [],
     "ask": []

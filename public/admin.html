@@ -179,6 +179,16 @@
                         </button>
                     </li>
                     <li>
+                        <button data-page="testimonials-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            사용자 후기
+                        </button>
+                    </li>
+                    <li>
+                        <button data-page="translations-section" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
+                            다국어 관리
+                        </button>
+                    </li>
+                    <li>
                         <button data-page="preview-section-container" class="nav-link block px-4 py-3 hover:bg-gray-700 transition whitespace-nowrap">
                             미리보기
                         </button>
@@ -276,15 +286,35 @@
                                 <span class="text-red-500">⚠️ YouTube는 반드시 www.youtube.com/embed/ 형식을 사용해야 합니다</span>
                             </p>
 
-                            <label class="block text-sm font-medium mb-2">제목</label>
-                            <input type="text" id="video-title"
+                            <label class="block text-sm font-medium mb-2 text-blue-700">제목 - 한글</label>
+                            <input type="text" id="video-title-ko"
                                    placeholder="StepMaster 하이라이트"
                                    class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
 
-                            <label class="block text-sm font-medium mb-2">설명</label>
-                            <input type="text" id="video-description"
+                            <label class="block text-sm font-medium mb-2 text-green-700">제목 - 영문</label>
+                            <input type="text" id="video-title-en"
+                                   placeholder="StepMaster Highlight"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+
+                            <label class="block text-sm font-medium mb-2 text-red-700">제목 - 중문</label>
+                            <input type="text" id="video-title-zh"
+                                   placeholder="StepMaster 精彩集锦"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500 mb-4">
+
+                            <label class="block text-sm font-medium mb-2 text-blue-700">설명 - 한글</label>
+                            <input type="text" id="video-description-ko"
                                    placeholder="실시간 자세 점수, 코치 모드, 단계별 루틴. 1분만 투자하세요."
-                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                            <label class="block text-sm font-medium mb-2 text-green-700">설명 - 영문</label>
+                            <input type="text" id="video-description-en"
+                                   placeholder="Real-time posture scoring, coach mode, step-by-step routines. Just 1 minute."
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+
+                            <label class="block text-sm font-medium mb-2 text-red-700">설명 - 중문</label>
+                            <input type="text" id="video-description-zh"
+                                   placeholder="实时姿势评分、教练模式、分步例程。只需1分钟。"
+                                   class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-2">미리보기</label>
@@ -355,6 +385,9 @@
                         </button>
                         <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="other-movements">
                             기타 동작
+                        </button>
+                        <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="wt-poomsae">
+                            WT 일반 품새 (태극)
                         </button>
                         <button class="page-card-tab px-4 py-2 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300" data-page-id="black-belt-poomsae">
                             고단자 품새
@@ -445,6 +478,151 @@
                 </div>
             </div>
 
+            <!-- 사용자 후기 관리 -->
+            <div id="testimonials-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold">사용자 후기 관리</h2>
+                        <p class="text-sm text-gray-600 mt-1">랜딩페이지의 "사용자들의 생생한 경험" 섹션 콘텐츠를 관리합니다</p>
+                    </div>
+                    <button id="add-testimonial-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>새 후기 추가</span>
+                    </button>
+                </div>
+
+                <!-- 섹션 제목 설정 -->
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                    <h3 class="text-lg font-semibold text-blue-900 mb-3">섹션 제목 설정</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="testimonials-section-title-ko" class="block text-sm font-medium text-blue-700 mb-2">
+                                섹션 제목 - 한글
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonials-section-title-ko"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="사용자들의 생생한 경험"
+                            />
+                        </div>
+                        <div>
+                            <label for="testimonials-section-title-en" class="block text-sm font-medium text-green-700 mb-2">
+                                섹션 제목 - 영문
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonials-section-title-en"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                placeholder="Real User Experiences"
+                            />
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-end">
+                        <button id="save-testimonials-section-title-btn" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>섹션 제목 저장</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 로딩 및 에러 표시 -->
+                <div id="testimonials-loading" class="hidden flex justify-center items-center py-8">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                </div>
+                <div id="testimonials-error" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4"></div>
+                <div id="testimonials-success" class="hidden bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-4"></div>
+
+                <!-- 후기 목록 테이블 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b-2 border-gray-200">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">이미지</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">제목</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">작성자</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-700">순서</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-700">활성화</th>
+                                <th class="px-4 py-3 text-right text-sm font-semibold text-gray-700">작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="testimonials-tbody">
+                            <tr>
+                                <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                                    데이터를 불러오는 중...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 다국어 관리 섹션 -->
+            <div id="translations-section" class="page-section bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold">다국어 관리</h2>
+                        <p class="text-sm text-gray-600 mt-1">웹사이트의 한글/영문 번역을 관리합니다</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button id="refresh-translations-btn" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 flex items-center gap-2 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            <span>새로고침</span>
+                        </button>
+                        <button id="save-all-translations-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>모두 저장</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 로딩 및 성공 메시지 -->
+                <div id="translations-loading" class="hidden flex justify-center items-center py-8">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                </div>
+                <div id="translations-success" class="hidden bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-4"></div>
+                <div id="translations-error" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4"></div>
+
+                <!-- 번역 테이블 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b-2 border-gray-200">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700" style="width: 20%;">번역 키</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700" style="width: 35%;">한글</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700" style="width: 35%;">영문</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-700" style="width: 10%;">작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="translations-tbody">
+                            <tr>
+                                <td colspan="4" class="px-4 py-8 text-center text-gray-500">
+                                    데이터를 불러오는 중...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 새 번역 추가 버튼 -->
+                <div class="mt-6">
+                    <button id="add-translation-btn" class="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 flex items-center gap-2 transition-colors mx-auto">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>새 번역 키 추가</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- 프리뷰 섹션 -->
             <div id="preview-section-container" class="page-section bg-white rounded-lg shadow-lg p-6">
                 <h2 class="text-xl font-bold mb-4">미리보기</h2>
@@ -466,18 +644,46 @@
 
                     <!-- 모달 바디 -->
                     <form id="feature-form" class="p-6 space-y-4">
-                        <!-- 제목 -->
+                        <!-- 제목 - 한글 -->
                         <div>
-                            <label for="title-input" class="block text-sm font-semibold text-gray-700 mb-2">
-                                제목 <span class="text-red-500">*</span>
+                            <label for="title-input-ko" class="block text-sm font-semibold text-blue-700 mb-2">
+                                제목 - 한글 <span class="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"
-                                id="title-input"
+                                id="title-input-ko"
                                 required
                                 maxlength="50"
                                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                 placeholder="예: 모션캡처 기반 피드백"
+                            />
+                        </div>
+
+                        <!-- 제목 - 영문 -->
+                        <div>
+                            <label for="title-input-en" class="block text-sm font-semibold text-green-700 mb-2">
+                                제목 - 영문
+                            </label>
+                            <input
+                                type="text"
+                                id="title-input-en"
+                                maxlength="50"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                placeholder="e.g., Motion Capture Based Feedback"
+                            />
+                        </div>
+
+                        <!-- 제목 - 중문 -->
+                        <div>
+                            <label for="title-input-zh" class="block text-sm font-semibold text-red-700 mb-2">
+                                제목 - 중문
+                            </label>
+                            <input
+                                type="text"
+                                id="title-input-zh"
+                                maxlength="50"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                placeholder="例如：基于动作捕捉的反馈"
                             />
                         </div>
 
@@ -547,6 +753,223 @@
                             <button
                                 type="button"
                                 id="cancel-btn"
+                                class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400 transition-colors font-medium"
+                            >
+                                취소
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 사용자 후기 추가/수정 모달 -->
+            <div id="testimonial-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                    <!-- 모달 헤더 -->
+                    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
+                        <h3 id="testimonial-modal-title" class="text-xl font-bold">새 후기 추가</h3>
+                        <button id="close-testimonial-modal-btn" class="text-gray-500 hover:text-gray-700 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- 모달 바디 -->
+                    <form id="testimonial-form" class="p-6 space-y-4">
+                        <!-- 프로필 이미지 업로드 -->
+                        <div>
+                            <label for="testimonial-image-input" class="block text-sm font-semibold text-gray-700 mb-2">
+                                프로필 이미지 <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="file"
+                                id="testimonial-image-input"
+                                accept="image/*"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                            <p class="text-xs text-gray-500 mt-1">권장 크기: 100x100px (정사각형), 최대 2MB</p>
+                            <div id="testimonial-image-preview" class="mt-3"></div>
+                        </div>
+
+                        <!-- 제목 - 한글 -->
+                        <div>
+                            <label for="testimonial-title-ko" class="block text-sm font-semibold text-blue-700 mb-2">
+                                제목 - 한글 <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonial-title-ko"
+                                required
+                                maxlength="100"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder='예: "이것이 미래의 훈련입니다."'
+                            />
+                        </div>
+
+                        <!-- 제목 - 영문 -->
+                        <div>
+                            <label for="testimonial-title-en" class="block text-sm font-semibold text-green-700 mb-2">
+                                제목 - 영문
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonial-title-en"
+                                maxlength="100"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                placeholder='e.g., "This is the future of training."'
+                            />
+                        </div>
+
+                        <!-- 제목 - 중문 -->
+                        <div>
+                            <label for="testimonial-title-zh" class="block text-sm font-semibold text-red-700 mb-2">
+                                제목 - 중문
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonial-title-zh"
+                                maxlength="100"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                placeholder='例如："这是训练的未来。"'
+                            />
+                        </div>
+
+                        <!-- 내용 - 한글 -->
+                        <div>
+                            <label for="testimonial-content-ko" class="block text-sm font-semibold text-blue-700 mb-2">
+                                내용 - 한글 <span class="text-red-500">*</span>
+                            </label>
+                            <textarea
+                                id="testimonial-content-ko"
+                                required
+                                rows="4"
+                                maxlength="500"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="후기 내용을 입력하세요..."
+                            ></textarea>
+                        </div>
+
+                        <!-- 내용 - 영문 -->
+                        <div>
+                            <label for="testimonial-content-en" class="block text-sm font-semibold text-green-700 mb-2">
+                                내용 - 영문
+                            </label>
+                            <textarea
+                                id="testimonial-content-en"
+                                rows="4"
+                                maxlength="500"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                placeholder="Enter testimonial content..."
+                            ></textarea>
+                        </div>
+
+                        <!-- 내용 - 중문 -->
+                        <div>
+                            <label for="testimonial-content-zh" class="block text-sm font-semibold text-red-700 mb-2">
+                                내용 - 중문
+                            </label>
+                            <textarea
+                                id="testimonial-content-zh"
+                                rows="4"
+                                maxlength="500"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                placeholder="输入评价内容..."
+                            ></textarea>
+                        </div>
+
+                        <!-- 작성자 - 한글 -->
+                        <div>
+                            <label for="testimonial-author-ko" class="block text-sm font-semibold text-blue-700 mb-2">
+                                작성자 - 한글 <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonial-author-ko"
+                                required
+                                maxlength="100"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="예: 김태권 사범 (태권도 7단)"
+                            />
+                        </div>
+
+                        <!-- 작성자 - 영문 -->
+                        <div>
+                            <label for="testimonial-author-en" class="block text-sm font-semibold text-green-700 mb-2">
+                                작성자 - 영문
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonial-author-en"
+                                maxlength="100"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                placeholder="e.g., Kim Taekwon (Taekwondo 7th Dan)"
+                            />
+                        </div>
+
+                        <!-- 작성자 - 중문 -->
+                        <div>
+                            <label for="testimonial-author-zh" class="block text-sm font-semibold text-red-700 mb-2">
+                                작성자 - 중문
+                            </label>
+                            <input
+                                type="text"
+                                id="testimonial-author-zh"
+                                maxlength="100"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                placeholder="例如：金泰权（跆拳道7段）"
+                            />
+                        </div>
+
+                        <!-- 순서 -->
+                        <div>
+                            <label for="testimonial-order" class="block text-sm font-semibold text-gray-700 mb-2">
+                                정렬 순서
+                            </label>
+                            <input
+                                type="number"
+                                id="testimonial-order"
+                                min="0"
+                                max="999"
+                                value="0"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                            <p class="text-xs text-gray-500 mt-1">낮은 숫자일수록 먼저 표시됩니다</p>
+                        </div>
+
+                        <!-- 활성화 여부 -->
+                        <div class="flex items-center gap-3">
+                            <input
+                                type="checkbox"
+                                id="testimonial-active-checkbox"
+                                checked
+                                class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                            />
+                            <label for="testimonial-active-checkbox" class="text-sm font-semibold text-gray-700">
+                                랜딩페이지에 노출
+                            </label>
+                        </div>
+
+                        <!-- 업로드 진행률 -->
+                        <div id="testimonial-upload-progress" class="hidden">
+                            <div class="bg-gray-200 rounded-full h-2 overflow-hidden">
+                                <div id="testimonial-upload-progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <p id="testimonial-upload-progress-text" class="text-sm text-gray-600 mt-1 text-center"></p>
+                        </div>
+
+                        <!-- 버튼 -->
+                        <div class="flex gap-3 pt-4 border-t">
+                            <button
+                                type="submit"
+                                id="testimonial-submit-btn"
+                                class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                            >
+                                추가
+                            </button>
+                            <button
+                                type="button"
+                                id="testimonial-cancel-btn"
                                 class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400 transition-colors font-medium"
                             >
                                 취소
@@ -714,7 +1137,27 @@
                 { title: '저항밴드 운동', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=저항밴드', description: '저항밴드로 어디서나 할 수 있는 근력 강화 운동을 배웁니다.' },
                 { title: '맨몸 칼리스테닉스', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=칼리스테닉스', description: '도구 없이 자신의 체중만으로 근력과 기술을 발전시키는 운동입니다.' }
             ],
-            'black-belt-poomsae': [],
+            'wt-poomsae': [
+                { title: '태극 1장', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=태극+1장', description: '태권도 품새의 첫 단계로, 기본 막기와 지르기 동작을 배웁니다.' },
+                { title: '태극 2장', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=태극+2장', description: '태극 1장의 기본을 바탕으로 새로운 동작과 기술을 익힙니다.' },
+                { title: '태극 3장', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=태극+3장', description: '손날 막기와 앞차기 등 중급 기술을 연습합니다.' },
+                { title: '태극 4장', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=태극+4장', description: '옆차기와 팔굽 치기 등 다양한 공격 기술을 배웁니다.' },
+                { title: '태극 5장', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=태극+5장', description: '망치 주먹과 메주먹 지르기 등 심화 동작을 학습합니다.' },
+                { title: '태극 6장', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=태극+6장', description: '아래 막기와 얼굴 막기의 조합 동작을 마스터합니다.' },
+                { title: '태극 7장', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=태극+7장', description: '주먹과 발차기의 복합 기술로 실전 감각을 키웁니다.' },
+                { title: '태극 8장', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=태극+8장', description: '태극 품새의 마지막 장으로, 모든 기술을 종합하여 숙달합니다.' }
+            ],
+            'black-belt-poomsae': [
+                { title: '고려 (Koryo)', imageUrl: 'https://placehold.co/600x338/FFC107/333333?text=고려', description: '흑대 1단 품새로, 학자를 상징하며 고려 시대의 기상을 담았습니다.' },
+                { title: '금강 (Keumgang)', imageUrl: 'https://placehold.co/600x338/A9D4FF/333333?text=금강', description: '흑대 2단 품새로, 견고함과 강인함을 의미하는 금강산을 표현합니다.' },
+                { title: '태백 (Taebaek)', imageUrl: 'https://placehold.co/600x338/E85A4F/FFFFFF?text=태백', description: '흑대 3단 품새로, 단군 할아버지가 나라를 세운 태백산을 상징합니다.' },
+                { title: '평원 (Pyongwon)', imageUrl: 'https://placehold.co/600x338/6B5B95/FFFFFF?text=평원', description: '흑대 4단 품새로, 넓은 평원의 광활함과 힘을 표현합니다.' },
+                { title: '십진 (Sipjin)', imageUrl: 'https://placehold.co/600x338/88B04B/FFFFFF?text=십진', description: '흑대 5단 품새로, 끝없이 발전하는 십장생의 의미를 담았습니다.' },
+                { title: '지태 (Jitae)', imageUrl: 'https://placehold.co/600x338/F7CAC9/333333?text=지태', description: '흑대 6단 품새로, 대지의 근원과 만물의 생성을 상징합니다.' },
+                { title: '천권 (Cheonkwon)', imageUrl: 'https://placehold.co/600x338/92A8D1/333333?text=천권', description: '흑대 7단 품새로, 하늘의 권능과 위대함을 표현합니다.' },
+                { title: '한수 (Hansu)', imageUrl: 'https://placehold.co/600x338/C1D1FF/333333?text=한수', description: '흑대 8단 품새로, 물의 흐름과 유연함을 의미합니다.' },
+                { title: '일여 (Ilyeo)', imageUrl: 'https://placehold.co/600x338/4A90E2/FFFFFF?text=일여', description: '흑대 9단 품새로, 정신과 몸이 하나가 되는 경지를 나타냅니다.' }
+            ],
             'itf-color-belt': [],
             'itf-black-belt': []
         };
@@ -722,8 +1165,10 @@
         // 기본 스타일 선택 카드 데이터
         const defaultStyleCards = {
             taekwondo: [
-                { id: 'wt', title: 'WT (세계태권도연맹)', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' },
-                { id: 'itf', title: 'ITF (국제태권도연맹)', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' }
+                { id: 'wt-poomsae', title: 'WT 태극 품새', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Color_CardImage.jpg' },
+                { id: 'black-belt', title: 'WT 고단자 품새', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Black_CardImage.jpg' },
+                { id: 'itf-color', title: 'ITF 컬러벨트', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' },
+                { id: 'itf-black', title: 'ITF 블랙벨트', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png' }
             ],
             wtPoomsae: [
                 { id: 'general', title: '태권도 일반품새', imageUrl: 'https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Color_CardImage.jpg' },
@@ -1281,8 +1726,12 @@
         // 영상 폼 업데이트
         function updateVideoForm() {
             document.getElementById('video-url').value = currentVideo.url || '';
-            document.getElementById('video-title').value = currentVideo.title || '';
-            document.getElementById('video-description').value = currentVideo.description || '';
+            document.getElementById('video-title-ko').value = currentVideo.titleKo || currentVideo.title || '';
+            document.getElementById('video-title-en').value = currentVideo.titleEn || '';
+            document.getElementById('video-title-zh').value = currentVideo.titleZh || '';
+            document.getElementById('video-description-ko').value = currentVideo.descriptionKo || currentVideo.description || '';
+            document.getElementById('video-description-en').value = currentVideo.descriptionEn || '';
+            document.getElementById('video-description-zh').value = currentVideo.descriptionZh || '';
             document.getElementById('video-preview').src = currentVideo.url || '';
         }
 
@@ -1296,9 +1745,30 @@
                 const fileInputId = `main-file-input-${index}`;
                 const editorHTML = `
                     <div class="card-editor">
-                        <h3 class="text-lg font-bold mb-4">${card.title}</h3>
+                        <h3 class="text-lg font-bold mb-4">카드 ${index + 1}: ${card.title}</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
+                                <label class="block text-sm font-medium mb-2 text-blue-700">제목 - 한글</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="titleKo"
+                                       value="${card.titleKo || card.title || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-green-700">제목 - 영문</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="titleEn"
+                                       value="${card.titleEn || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-red-700">제목 - 중문</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="titleZh"
+                                       value="${card.titleZh || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500 mb-4">
+
                                 <label class="block text-sm font-medium mb-2">이미지 업로드</label>
                                 <div id="${dropZoneId}"
                                      class="drop-zone mb-4"
@@ -1327,29 +1797,77 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium mb-2">설명 1</label>
+                                <label class="block text-sm font-medium mb-2 text-blue-700">설명 1 - 한글</label>
                                 <input type="text"
                                        data-card-index="${index}"
-                                       data-field="description"
+                                       data-field="descriptionKo"
                                        data-desc-index="0"
-                                       value="${card.description[0]}"
+                                       value="${(card.descriptionKo && card.descriptionKo[0]) || card.description[0]}"
                                        class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
 
-                                <label class="block text-sm font-medium mb-2">설명 2</label>
+                                <label class="block text-sm font-medium mb-2 text-green-700">설명 1 - 영문</label>
                                 <input type="text"
                                        data-card-index="${index}"
-                                       data-field="description"
+                                       data-field="descriptionEn"
+                                       data-desc-index="0"
+                                       value="${(card.descriptionEn && card.descriptionEn[0]) || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-red-700">설명 1 - 중문</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="descriptionZh"
+                                       data-desc-index="0"
+                                       value="${(card.descriptionZh && card.descriptionZh[0]) || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500 mb-4">
+
+                                <label class="block text-sm font-medium mb-2 text-blue-700">설명 2 - 한글</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="descriptionKo"
                                        data-desc-index="1"
-                                       value="${card.description[1]}"
+                                       value="${(card.descriptionKo && card.descriptionKo[1]) || card.description[1]}"
                                        class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
 
-                                <label class="block text-sm font-medium mb-2">설명 3</label>
+                                <label class="block text-sm font-medium mb-2 text-green-700">설명 2 - 영문</label>
                                 <input type="text"
                                        data-card-index="${index}"
-                                       data-field="description"
+                                       data-field="descriptionEn"
+                                       data-desc-index="1"
+                                       value="${(card.descriptionEn && card.descriptionEn[1]) || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-red-700">설명 2 - 중문</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="descriptionZh"
+                                       data-desc-index="1"
+                                       value="${(card.descriptionZh && card.descriptionZh[1]) || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500 mb-4">
+
+                                <label class="block text-sm font-medium mb-2 text-blue-700">설명 3 - 한글</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="descriptionKo"
                                        data-desc-index="2"
-                                       value="${card.description[2]}"
+                                       value="${(card.descriptionKo && card.descriptionKo[2]) || card.description[2]}"
                                        class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-green-700">설명 3 - 영문</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="descriptionEn"
+                                       data-desc-index="2"
+                                       value="${(card.descriptionEn && card.descriptionEn[2]) || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-red-700">설명 3 - 중문</label>
+                                <input type="text"
+                                       data-card-index="${index}"
+                                       data-field="descriptionZh"
+                                       data-desc-index="2"
+                                       value="${(card.descriptionZh && card.descriptionZh[2]) || ''}"
+                                       class="card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500 mb-4">
 
                                 <label class="block text-sm font-medium mb-2">버튼 텍스트</label>
                                 <input type="text"
@@ -1521,6 +2039,34 @@
             if (field === 'description') {
                 const descIndex = parseInt(e.target.dataset.descIndex);
                 currentCards[index].description[descIndex] = value;
+            } else if (field === 'descriptionKo') {
+                const descIndex = parseInt(e.target.dataset.descIndex);
+                if (!currentCards[index].descriptionKo) {
+                    currentCards[index].descriptionKo = ['', '', ''];
+                }
+                currentCards[index].descriptionKo[descIndex] = value;
+                // 하위 호환성을 위해 description 배열도 업데이트
+                currentCards[index].description[descIndex] = value;
+            } else if (field === 'descriptionEn') {
+                const descIndex = parseInt(e.target.dataset.descIndex);
+                if (!currentCards[index].descriptionEn) {
+                    currentCards[index].descriptionEn = ['', '', ''];
+                }
+                currentCards[index].descriptionEn[descIndex] = value;
+            } else if (field === 'descriptionZh') {
+                const descIndex = parseInt(e.target.dataset.descIndex);
+                if (!currentCards[index].descriptionZh) {
+                    currentCards[index].descriptionZh = ['', '', ''];
+                }
+                currentCards[index].descriptionZh[descIndex] = value;
+            } else if (field === 'titleKo') {
+                currentCards[index].titleKo = value;
+                // 하위 호환성을 위해 title도 업데이트
+                currentCards[index].title = value;
+            } else if (field === 'titleEn') {
+                currentCards[index].titleEn = value;
+            } else if (field === 'titleZh') {
+                currentCards[index].titleZh = value;
             } else {
                 currentCards[index][field] = value;
             }
@@ -1598,8 +2144,15 @@
             // 현재 입력값 가져오기
             currentVideo = {
                 url: document.getElementById('video-url').value,
-                title: document.getElementById('video-title').value,
-                description: document.getElementById('video-description').value
+                titleKo: document.getElementById('video-title-ko').value,
+                titleEn: document.getElementById('video-title-en').value,
+                titleZh: document.getElementById('video-title-zh').value,
+                descriptionKo: document.getElementById('video-description-ko').value,
+                descriptionEn: document.getElementById('video-description-en').value,
+                descriptionZh: document.getElementById('video-description-zh').value,
+                // 하위 호환성을 위해 한글을 기본값으로 유지
+                title: document.getElementById('video-title-ko').value,
+                description: document.getElementById('video-description-ko').value
             };
 
             try {
@@ -1653,7 +2206,9 @@
                 const docSnap = await getDoc(docRef);
 
                 if (docSnap.exists()) {
-                    currentPageCards = docSnap.data().cards || defaultPageCards;
+                    const firestoreCards = docSnap.data().cards || {};
+                    // 기본 데이터와 Firestore 데이터를 병합 (새로 추가된 페이지도 포함)
+                    currentPageCards = { ...JSON.parse(JSON.stringify(defaultPageCards)), ...firestoreCards };
                 } else {
                     currentPageCards = JSON.parse(JSON.stringify(defaultPageCards));
                 }
@@ -1675,7 +2230,14 @@
                 const docSnap = await getDoc(docRef);
 
                 if (docSnap.exists()) {
-                    currentStyleCards = docSnap.data().cards || defaultStyleCards;
+                    const firestoreCards = docSnap.data().cards || {};
+                    // 기본 데이터와 Firestore 데이터를 병합 (새로 추가된 카드도 포함)
+                    currentStyleCards = JSON.parse(JSON.stringify(defaultStyleCards));
+                    Object.keys(firestoreCards).forEach(key => {
+                        if (firestoreCards[key]) {
+                            currentStyleCards[key] = firestoreCards[key];
+                        }
+                    });
                 } else {
                     currentStyleCards = JSON.parse(JSON.stringify(defaultStyleCards));
                 }
@@ -1964,13 +2526,29 @@
                         <h3 class="text-lg font-bold mb-4">카드 ${index + 1}</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium mb-2">제목</label>
+                                <label class="block text-sm font-medium mb-2 text-blue-700">제목 - 한글</label>
                                 <input type="text"
                                        data-page-id="${currentPageTab}"
                                        data-card-index="${index}"
-                                       data-field="title"
-                                       value="${card.title || ''}"
+                                       data-field="titleKo"
+                                       value="${card.titleKo || card.title || ''}"
                                        class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-green-700">제목 - 영문</label>
+                                <input type="text"
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="titleEn"
+                                       value="${card.titleEn || ''}"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2">
+
+                                <label class="block text-sm font-medium mb-2 text-red-700">제목 - 중문</label>
+                                <input type="text"
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="titleZh"
+                                       value="${card.titleZh || ''}"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500 mb-2">
 
                                 <label class="block text-sm font-medium mb-2">이미지 업로드</label>
                                 <div id="${dropZoneId}"
@@ -1998,20 +2576,36 @@
                                        value="${card.imageUrl || ''}"
                                        class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2">
 
-                                <label class="block text-sm font-medium mb-2">설명</label>
+                                <label class="block text-sm font-medium mb-2 text-blue-700">설명 - 한글</label>
                                 <textarea
                                        data-page-id="${currentPageTab}"
                                        data-card-index="${index}"
-                                       data-field="description"
-                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                                       rows="3">${card.description || ''}</textarea>
+                                       data-field="descriptionKo"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 mb-2"
+                                       rows="3">${card.descriptionKo || card.description || ''}</textarea>
+
+                                <label class="block text-sm font-medium mb-2 text-green-700">설명 - 영문</label>
+                                <textarea
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="descriptionEn"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 mb-2"
+                                       rows="3">${card.descriptionEn || ''}</textarea>
+
+                                <label class="block text-sm font-medium mb-2 text-red-700">설명 - 중문</label>
+                                <textarea
+                                       data-page-id="${currentPageTab}"
+                                       data-card-index="${index}"
+                                       data-field="descriptionZh"
+                                       class="page-card-input w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-red-500"
+                                       rows="3">${card.descriptionZh || ''}</textarea>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-2">미리보기</label>
                                 <div class="border rounded-lg p-4 bg-gray-50">
-                                    <img src="${card.imageUrl || ''}" alt="${card.title || ''}" class="preview-image mb-2 border rounded">
-                                    <h4 class="font-bold text-gray-800">${card.title || ''}</h4>
-                                    <p class="text-sm text-gray-600 mt-2">${card.description || ''}</p>
+                                    <img src="${card.imageUrl || ''}" alt="${card.titleKo || card.title || ''}" class="preview-image mb-2 border rounded">
+                                    <h4 class="font-bold text-gray-800">${card.titleKo || card.title || ''}</h4>
+                                    <p class="text-sm text-gray-600 mt-2">${card.descriptionKo || card.description || ''}</p>
                                     <p class="text-xs text-gray-500 mt-2 break-all">${card.imageUrl || ''}</p>
                                 </div>
                             </div>
@@ -2094,6 +2688,19 @@
             if (currentPageCards[pageId] && currentPageCards[pageId][index]) {
                 currentPageCards[pageId][index][field] = value;
 
+                // 하위 호환성을 위해 한글을 기본값으로 유지
+                if (field === 'titleKo') {
+                    currentPageCards[pageId][index]['title'] = value;
+                }
+                if (field === 'descriptionKo') {
+                    currentPageCards[pageId][index]['description'] = value;
+                }
+
+                // titleZh와 descriptionZh도 처리
+                if (field === 'titleZh' || field === 'descriptionZh') {
+                    currentPageCards[pageId][index][field] = value;
+                }
+
                 // 미리보기 업데이트
                 const cardEditor = e.target.closest('.card-editor');
                 if (cardEditor) {
@@ -2105,8 +2712,8 @@
 
                         const currentCard = currentPageCards[pageId][index];
                         if (img) img.src = currentCard.imageUrl || '';
-                        if (title) title.textContent = currentCard.title || '';
-                        if (desc) desc.textContent = currentCard.description || '';
+                        if (title) title.textContent = currentCard.titleKo || currentCard.title || '';
+                        if (desc) desc.textContent = currentCard.descriptionKo || currentCard.description || '';
                     }
                 }
             }
@@ -2329,6 +2936,338 @@
                         }
                     }, 100);
                 });
+            }
+        });
+    </script>
+
+    <!-- 사용자 후기 관리 스크립트 -->
+    <script type="module">
+        import { initAdminTestimonials } from './components/admin-testimonials.js';
+        import { getTestimonialsSectionTitle, saveTestimonialsSectionTitle } from './lib/testimonials.js';
+
+        // 로그인 성공 후 초기화
+        let testimonialsInitialized = false;
+        window.firebaseAuth.onAuthStateChanged(async (user) => {
+            if (user && !testimonialsInitialized) {
+                testimonialsInitialized = true;
+                setTimeout(async () => {
+                    // 후기 목록 초기화
+                    await initAdminTestimonials();
+
+                    // 섹션 제목 로드
+                    const db = window.firebaseDB;
+                    if (db) {
+                        try {
+                            const sectionTitle = await getTestimonialsSectionTitle(db);
+                            const titleKoInput = document.getElementById('testimonials-section-title-ko');
+                            const titleEnInput = document.getElementById('testimonials-section-title-en');
+
+                            if (titleKoInput) titleKoInput.value = sectionTitle.ko;
+                            if (titleEnInput) titleEnInput.value = sectionTitle.en;
+                        } catch (error) {
+                            console.error('섹션 제목 로드 실패:', error);
+                        }
+                    }
+
+                    // 섹션 제목 저장 버튼 이벤트
+                    const saveSectionTitleBtn = document.getElementById('save-testimonials-section-title-btn');
+                    if (saveSectionTitleBtn) {
+                        saveSectionTitleBtn.addEventListener('click', async () => {
+                            try {
+                                const titleKoInput = document.getElementById('testimonials-section-title-ko');
+                                const titleEnInput = document.getElementById('testimonials-section-title-en');
+
+                                const titleKo = titleKoInput?.value.trim() || '사용자들의 생생한 경험';
+                                const titleEn = titleEnInput?.value.trim() || 'Real User Experiences';
+
+                                const db = window.firebaseDB;
+                                if (!db) {
+                                    throw new Error('Firebase Firestore가 초기화되지 않았습니다');
+                                }
+
+                                await saveTestimonialsSectionTitle(db, titleKo, titleEn);
+                                alert('섹션 제목이 저장되었습니다.');
+                            } catch (error) {
+                                console.error('섹션 제목 저장 실패:', error);
+                                alert('섹션 제목 저장에 실패했습니다: ' + error.message);
+                            }
+                        });
+                    }
+                }, 500);
+            }
+        });
+
+        // 탭 전환 시 재로드
+        document.addEventListener('DOMContentLoaded', () => {
+            const testimonialsTab = document.querySelector('[data-page="testimonials-section"]');
+            if (testimonialsTab) {
+                testimonialsTab.addEventListener('click', async () => {
+                    if (testimonialsInitialized) {
+                        setTimeout(() => {
+                            const tbody = document.getElementById('testimonials-tbody');
+                            if (tbody) {
+                                // 목록 재로드는 initAdminTestimonials에서 자동으로 수행됨
+                            }
+                        }, 100);
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- 다국어 관리 스크립트 -->
+    <script type="module">
+        let translationsData = {};
+        let isTranslationsLoaded = false;
+
+        // 번역 데이터 로드
+        async function loadTranslations() {
+            const tbody = document.getElementById('translations-tbody');
+            const loading = document.getElementById('translations-loading');
+            const errorDiv = document.getElementById('translations-error');
+
+            loading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+
+            try {
+                const snapshot = await window.firebaseFirestore.collection('translations').get();
+                translationsData = {};
+
+                snapshot.forEach(doc => {
+                    translationsData[doc.id] = doc.data();
+                });
+
+                // 데이터가 없으면 기본 번역 데이터 생성
+                if (snapshot.empty) {
+                    await initializeDefaultTranslations();
+                } else {
+                    renderTranslationsTable();
+                }
+
+                isTranslationsLoaded = true;
+            } catch (error) {
+                console.error('번역 로드 실패:', error);
+                errorDiv.textContent = '번역 데이터 로드 실패: ' + error.message;
+                errorDiv.classList.remove('hidden');
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="px-4 py-8 text-center text-red-500">
+                            데이터를 불러오지 못했습니다.
+                        </td>
+                    </tr>
+                `;
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        // 기본 번역 데이터 초기화 (index.html의 translations 객체 기반)
+        async function initializeDefaultTranslations() {
+            const defaultTranslations = {
+                home: { ko: '홈', en: 'Home' },
+                taekwondo: { ko: '태권도', en: 'Taekwondo' },
+                yoga: { ko: '요가', en: 'Yoga' },
+                taichi: { ko: '태극권', en: 'Tai Chi' },
+                dance: { ko: '댄스', en: 'Dance' },
+                health: { ko: '헬스', en: 'Fitness' },
+                login: { ko: '로그인', en: 'Login' },
+                promotion_title: { ko: '올인원 구독 첫해 10% 할인', en: 'All-in-One Subscription 10% OFF First Year' },
+                promotion_description: { ko: '전체 콘텐츠 무제한 + 신규 업데이트', en: 'Unlimited Content + New Updates' },
+                promotion_period: { ko: '이벤트 기간 : ~ 26.8.31', en: 'Event Period: ~ 08.31.26' },
+                bundle_page_title: { ko: 'VR StepMaster 올인원 구독', en: 'VR StepMaster All-in-One Subscription' },
+                bundle_page_subtitle: { ko: '모든 콘텐츠를 한번에 경험하세요', en: 'Experience All Content at Once' }
+            };
+
+            const batch = window.firebaseFirestore.batch();
+            Object.entries(defaultTranslations).forEach(([key, value]) => {
+                const docRef = window.firebaseFirestore.collection('translations').doc(key);
+                batch.set(docRef, value);
+            });
+
+            await batch.commit();
+            translationsData = defaultTranslations;
+            renderTranslationsTable();
+            showSuccessMessage('기본 번역 데이터가 생성되었습니다.');
+        }
+
+        // 번역 테이블 렌더링
+        function renderTranslationsTable() {
+            const tbody = document.getElementById('translations-tbody');
+
+            if (Object.keys(translationsData).length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="px-4 py-8 text-center text-gray-500">
+                            번역 데이터가 없습니다. "새 번역 키 추가" 버튼을 눌러 추가하세요.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const sortedKeys = Object.keys(translationsData).sort();
+            tbody.innerHTML = sortedKeys.map(key => {
+                const data = translationsData[key];
+                return `
+                    <tr class="border-b hover:bg-gray-50 transition-colors" data-key="${key}">
+                        <td class="px-4 py-3">
+                            <input type="text"
+                                   value="${key}"
+                                   class="w-full px-2 py-1 border rounded focus:ring-2 focus:ring-blue-500 bg-gray-50 font-mono text-sm"
+                                   data-field="key"
+                                   readonly>
+                        </td>
+                        <td class="px-4 py-3">
+                            <input type="text"
+                                   value="${data.ko || ''}"
+                                   class="w-full px-2 py-1 border rounded focus:ring-2 focus:ring-blue-500"
+                                   data-field="ko"
+                                   placeholder="한글 텍스트">
+                        </td>
+                        <td class="px-4 py-3">
+                            <input type="text"
+                                   value="${data.en || ''}"
+                                   class="w-full px-2 py-1 border rounded focus:ring-2 focus:ring-blue-500"
+                                   data-field="en"
+                                   placeholder="English text">
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <button class="delete-translation-btn text-red-500 hover:text-red-700 transition-colors p-2" data-key="${key}">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 삭제 버튼 이벤트 리스너 추가
+            tbody.querySelectorAll('.delete-translation-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const key = e.currentTarget.getAttribute('data-key');
+                    if (confirm(`"${key}" 번역을 삭제하시겠습니까?`)) {
+                        await deleteTranslation(key);
+                    }
+                });
+            });
+
+            // 입력 필드 변경 감지
+            tbody.querySelectorAll('input[data-field]').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    const row = e.target.closest('tr');
+                    const key = row.getAttribute('data-key');
+                    const field = e.target.getAttribute('data-field');
+                    const value = e.target.value;
+
+                    if (!translationsData[key]) {
+                        translationsData[key] = {};
+                    }
+                    translationsData[key][field] = value;
+                });
+            });
+        }
+
+        // 번역 삭제
+        async function deleteTranslation(key) {
+            try {
+                await window.firebaseFirestore.collection('translations').doc(key).delete();
+                delete translationsData[key];
+                renderTranslationsTable();
+                showSuccessMessage(`"${key}" 번역이 삭제되었습니다.`);
+            } catch (error) {
+                console.error('번역 삭제 실패:', error);
+                showErrorMessage('번역 삭제 실패: ' + error.message);
+            }
+        }
+
+        // 새 번역 키 추가
+        function addNewTranslationRow() {
+            const key = prompt('새 번역 키를 입력하세요 (예: new_feature_title):');
+            if (!key || key.trim() === '') return;
+
+            const trimmedKey = key.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+            if (translationsData[trimmedKey]) {
+                alert('이미 존재하는 번역 키입니다.');
+                return;
+            }
+
+            translationsData[trimmedKey] = { ko: '', en: '' };
+            renderTranslationsTable();
+            showSuccessMessage(`"${trimmedKey}" 번역 키가 추가되었습니다. 한글과 영문을 입력한 후 "모두 저장"을 클릭하세요.`);
+        }
+
+        // 모든 번역 저장
+        async function saveAllTranslations() {
+            const loading = document.getElementById('translations-loading');
+            const errorDiv = document.getElementById('translations-error');
+
+            loading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+
+            try {
+                const batch = window.firebaseFirestore.batch();
+
+                Object.entries(translationsData).forEach(([key, value]) => {
+                    const docRef = window.firebaseFirestore.collection('translations').doc(key);
+                    batch.set(docRef, {
+                        ko: value.ko || '',
+                        en: value.en || ''
+                    }, { merge: true });
+                });
+
+                await batch.commit();
+                showSuccessMessage('모든 번역이 성공적으로 저장되었습니다!');
+            } catch (error) {
+                console.error('번역 저장 실패:', error);
+                showErrorMessage('번역 저장 실패: ' + error.message);
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        // 성공 메시지 표시
+        function showSuccessMessage(message) {
+            const successDiv = document.getElementById('translations-success');
+            successDiv.textContent = message;
+            successDiv.classList.remove('hidden');
+            setTimeout(() => {
+                successDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        // 에러 메시지 표시
+        function showErrorMessage(message) {
+            const errorDiv = document.getElementById('translations-error');
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+            setTimeout(() => {
+                errorDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        // 이벤트 리스너 등록
+        window.firebaseAuth.onAuthStateChanged((user) => {
+            if (user && !isTranslationsLoaded) {
+                // 로그인된 상태에서만 초기화
+                setTimeout(() => {
+                    document.getElementById('refresh-translations-btn')?.addEventListener('click', loadTranslations);
+                    document.getElementById('save-all-translations-btn')?.addEventListener('click', saveAllTranslations);
+                    document.getElementById('add-translation-btn')?.addEventListener('click', addNewTranslationRow);
+
+                    // 다국어 탭 클릭 시 데이터 로드
+                    const translationsTab = document.querySelector('[data-page="translations-section"]');
+                    if (translationsTab) {
+                        translationsTab.addEventListener('click', () => {
+                            if (!isTranslationsLoaded) {
+                                setTimeout(() => {
+                                    loadTranslations();
+                                }, 100);
+                            }
+                        });
+                    }
+                }, 500);
             }
         });
     </script>
