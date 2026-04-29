@@ -12,31 +12,54 @@
             theme: {
                 extend: {
                     colors: {
+                        border: 'hsl(240 5.9% 90%)',
+                        input: 'hsl(240 5.9% 90%)',
+                        ring: 'hsl(240 5.9% 10%)',
+                        background: 'hsl(0 0% 100%)',
+                        foreground: 'hsl(240 10% 3.9%)',
                         primary: {
-                            blue: '#3498db',
-                            dark: '#2c3e50',
+                            DEFAULT: 'hsl(240 5.9% 10%)',
+                            foreground: 'hsl(0 0% 98%)',
+                        },
+                        secondary: {
+                            DEFAULT: 'hsl(240 4.8% 95.9%)',
+                            foreground: 'hsl(240 5.9% 10%)',
+                        },
+                        muted: {
+                            DEFAULT: 'hsl(240 4.8% 95.9%)',
+                            foreground: 'hsl(240 3.8% 46.1%)',
                         },
                         accent: {
-                            yellow: '#f1c40f',
+                            DEFAULT: 'hsl(240 4.8% 95.9%)',
+                            foreground: 'hsl(240 5.9% 10%)',
                         },
-                        background: {
-                            light: '#ecf0f1',
+                        card: {
+                            DEFAULT: 'hsl(0 0% 100%)',
+                            foreground: 'hsl(240 10% 3.9%)',
                         },
-                        status: {
-                            success: '#2ecc71',
-                            alert: '#e74c3c',
-                        }
+                        brand: {
+                            DEFAULT: '#FFD12A',
+                            foreground: '#1a1a1a',
+                        },
+                        // Legacy aliases
+                        'primary-blue': 'hsl(240 5.9% 10%)',
                     },
                     fontFamily: {
-                        'logo': ['Anton', 'Jua', 'sans-serif'],
-                        'heading': ['Inter', 'Noto Sans KR', 'sans-serif'],
-                        'body': ['Inter', 'Noto Sans KR', 'sans-serif'],
-                        'button': ['Roboto', 'Noto Sans KR', 'sans-serif'],
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                        logo: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                        heading: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                        body: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                        button: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Courier New', 'monospace'],
+                    },
+                    borderRadius: {
+                        lg: '0.5rem',
+                        md: '0.375rem',
+                        sm: '0.25rem',
                     },
                     animation: {
-                        'fade-in': 'fadeIn 0.5s ease-in',
-                        'slide-up': 'slideUp 0.6s ease-out',
-                        'bounce-slow': 'bounce 2s infinite',
+                        'fade-in': 'fadeIn 0.4s ease-out',
+                        'slide-up': 'slideUp 0.5s ease-out',
                     },
                     keyframes: {
                         fadeIn: {
@@ -44,10 +67,10 @@
                             '100%': { opacity: '1' },
                         },
                         slideUp: {
-                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '0%': { transform: 'translateY(16px)', opacity: '0' },
                             '100%': { transform: 'translateY(0)', opacity: '1' },
-                        }
-                    }
+                        },
+                    },
                 }
             }
         }
@@ -58,18 +81,10 @@
     <script type="module" src="./src/js/firebase.js"></script>
     <script type="module" src="./src/js/loaders.js"></script>
 
+    <!-- Google Fonts: Inter (all weights for shadcn system) + Noto Sans KR -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- Anton (영문 로고/슬로건) -->
-    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-    <!-- Jua (배민 주아체 대체 - 한글 로고/슬로건) -->
-    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-    <!-- Inter (영문 제목/본문) -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-    <!-- Noto Sans KR (한글 제목/본문/버튼) -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-    <!-- Roboto (영문 버튼) -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet">
 
     <!-- StepMaster: Meta / Open Graph -->
     <meta name="description" content="AI 기반 VR 동작 학습 플랫폼 StepMaster. 모션캡처 데이터로 검증된 커리큘럼과 실시간 자세 피드백. 태권도·요가·태극권·댄스까지 한 곳에서.">
@@ -373,12 +388,12 @@
     </div>
 
     <!-- 네비게이션 바 -->
-    <nav id="main-nav" class="fixed top-0 left-0 right-0 bg-white shadow-md z-40">
+    <nav id="main-nav" class="fixed top-0 left-0 right-0 z-40 border-b border-border" style="background-color: rgba(255,255,255,0.95); backdrop-filter: blur(8px);">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- 로고 -->
                 <div class="flex-shrink-0">
-                    <a href="#" onclick="showPage('landing-page'); return false;" class="text-2xl font-logo font-bold text-primary-blue">
+                    <a href="#" onclick="showPage('landing-page'); return false;" class="text-xl font-bold tracking-tight text-foreground" style="font-weight:800; letter-spacing:-0.04em;">
                         StepMaster
                     </a>
                 </div>
@@ -449,8 +464,8 @@
                 </div>
 
                 <!-- 우측 버튼들 -->
-                <div class="hidden md:flex items-center space-x-4">
-                    <button id="login-button" class="bg-primary-blue text-white px-6 py-2 rounded-lg font-semibold hover:bg-opacity-90 transition" onclick="openAuthModal('login')">
+                <div class="hidden md:flex items-center space-x-3">
+                    <button id="login-button" class="btn-primary" onclick="openAuthModal('login')">
                         로그인
                     </button>
                 </div>
@@ -533,7 +548,7 @@
                 </div>
 
                 <div class="pt-4 pb-2">
-                    <button id="mobile-login-button" class="w-full bg-primary-blue text-white px-6 py-2 rounded-lg font-semibold hover:bg-opacity-90 transition" onclick="openAuthModal('login')">
+                    <button id="mobile-login-button" class="btn-primary w-full" onclick="openAuthModal('login')">
                         로그인
                     </button>
                 </div>
@@ -551,113 +566,121 @@
 
         <!-- 1. Landing Page Section -->
         <section id="landing-page" class="page active min-h-screen flex flex-col">
-            <div class="hero-bg relative min-h-[40vh] flex items-center">
-                <div class="container mx-auto px-6 relative z-10" style="padding-top: 4rem; padding-bottom: 6rem; min-height: 40vh;">
-                    <!-- 상단 콘텐츠 -->
+            <div class="hero-bg relative min-h-[52vh] flex items-center">
+                <div class="container mx-auto px-6 relative z-10" style="padding-top: 5rem; padding-bottom: 6rem;">
                     <div class="max-w-4xl">
-                        <h1 class="text-4xl md:text-6xl font-extrabold leading-tight text-white">
-                            몸을 훈련하고, 동작을 마스터하라.
+                        <!-- 뱃지 -->
+                        <div class="hero-badge">
+                            <span class="dot"></span>
+                            2025 정식 출시
+                        </div>
+                        <h1 class="text-5xl md:text-7xl text-white" style="font-weight:900; letter-spacing:-0.04em; line-height:1.05;">
+                            몸을 훈련하고,<br>동작을 마스터하라.
                         </h1>
-                        <p class="mt-4 text-lg md:text-xl text-white/90 max-w-2xl">
-                            모션캡처 데이터로 검증된 커리큘럼과 AI 피드백. 태권도·요가·태극권·댄스까지 한 곳에서.
+                        <p class="mt-5 text-lg md:text-xl max-w-2xl" style="color: rgba(255,255,255,0.82); line-height:1.7;">
+                            모션캡처 데이터로 검증된 커리큘럼과 AI 피드백.<br>
+                            태권도·요가·태극권·댄스까지 한 곳에서.
                         </p>
-                        <div class="mt-6 text-sm text-white/80">
-                            500MP 모캡 스튜디오 · 실시간 VR · 전문가 커리큘럼
+                        <div class="mt-4 flex flex-wrap gap-4 text-sm" style="color: rgba(255,255,255,0.55);">
+                            <span>500MP 모캡 스튜디오</span>
+                            <span>·</span>
+                            <span>실시간 VR</span>
+                            <span>·</span>
+                            <span>전문가 커리큘럼</span>
                         </div>
                     </div>
-
-                    <!-- 좌측 하단 버튼 (무료 체험, 1분 데모) -->
-                    <div class="absolute bottom-8 left-6 flex flex-wrap gap-3 z-20">
-                        <a href="#cta-section" class="btn-primary" aria-label="무료 체험 시작하기">무료 체험 시작하기</a>
-                        <a href="#reel-video-2" class="btn-secondary" aria-label="1분 데모 보기">1분 데모 보기</a>
+                    <div class="mt-10 flex flex-wrap gap-3">
+                        <a href="#cta-section" class="btn-hero-primary" aria-label="무료 체험 시작하기">무료 체험 시작하기</a>
+                        <a href="#reel-video-2" class="btn-hero-outline" aria-label="1분 데모 보기">▶&nbsp; 1분 데모 보기</a>
                     </div>
                 </div>
             </div>
 
-            <section id="content-modules" class="py-16 md:py-24 text-center" style="background-image: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)), url('https://metamotion.io/stepmaster/wp-content/uploads/2025/07/html_bg_01.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+            <section id="content-modules" class="py-20 md:py-28 bg-white">
                 <div class="container mx-auto px-4">
-                    <!-- 폰트 색상 변경: text-[var(--color-primary-blue)] -> text-[var(--color-dark-grey)] -->
-                    <h2 class="text-3xl md:text-4xl font-bold text-[var(--color-dark-grey)] mb-12">
-                        스텝마스터 VR 레슨
-                    </h2>
-                    <div id="core-content-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-                        <!-- 핵심 VR 레슨 카드 (태권도, 요가, 태극권)는 JavaScript에서 동적으로 생성됩니다 -->
+                    <div class="text-center mb-14">
+                        <p class="section-label">VR 레슨</p>
+                        <h2 class="section-title">스텝마스터 VR 레슨</h2>
+                        <p class="section-subtitle">모션캡처로 검증된 전문 커리큘럼을 VR로 경험하세요.</p>
                     </div>
-
-                    <!-- 추가 콘텐츠 카드 섹션 -->
-                    <div id="additional-content-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mt-8">
-                        <!-- 추가 카드 (댄스, 헬스, 기타 동작)는 JavaScript에서 동적으로 생성됩니다 -->
-                    </div>
+                    <div id="core-content-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7"></div>
+                    <div id="additional-content-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7 mt-7"></div>
                 </div>
             </section>
 
-            <!-- Reel 2 Vimeo Video Section -->
-            <section id="reel-video-2" class="py-16 bg-black/60">
+            <!-- 하이라이트 영상 -->
+            <section id="reel-video-2" class="py-20 bg-zinc-950">
                 <div class="container mx-auto px-6 text-center">
-                    <h2 class="text-3xl md:text-4xl font-extrabold text-white">StepMaster 하이라이트</h2>
-                    <p class="mt-3 text-white/90">실시간 자세 점수, 코치 모드, 단계별 루틴. 1분만 투자하세요.</p>
-
-                    <div class="mt-8 aspect-video max-w-5xl mx-auto">
+                    <p class="section-label" style="color:rgba(255,255,255,0.45);">HIGHLIGHT</p>
+                    <h2 class="text-3xl md:text-4xl font-bold text-white" style="letter-spacing:-0.03em;">StepMaster 하이라이트</h2>
+                    <p class="mt-3" style="color:rgba(255,255,255,0.6);">실시간 자세 점수, 코치 모드, 단계별 루틴. 1분만 투자하세요.</p>
+                    <div class="mt-10 aspect-video max-w-5xl mx-auto rounded-lg overflow-hidden" style="border:1px solid rgba(255,255,255,0.08);">
                         <iframe
                             src="https://player.vimeo.com/video/1100267791?autoplay=0"
                             loading="lazy"
                             allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
                             title="StepMaster Highlight"
-                            class="w-full h-full rounded-xl"
+                            class="w-full h-full"
                             frameborder="0"
                             allowfullscreen>
                         </iframe>
                     </div>
-
-                    <div class="mt-6">
-                        <a href="#cta-section" class="btn-primary" aria-label="내 아바타로 체험하기">내 아바타로 체험하기</a>
+                    <div class="mt-8">
+                        <a href="#cta-section" class="btn-brand" aria-label="내 아바타로 체험하기">내 아바타로 체험하기 →</a>
                     </div>
                 </div>
             </section>
 
-            <section id="sales-bundle" class="py-16 bg-white text-black">
+            <section id="sales-bundle" class="py-20 bg-muted">
                 <div class="container mx-auto px-6 text-center">
-                    <h2 class="text-3xl font-extrabold">런칭 기념 특별 프로모션</h2>
-                    <!-- JS: renderSalesBundle() populates this grid from src/data/siteContent.json -->
-                    <div class="mt-8 grid md:grid-cols-2 gap-6"></div>
+                    <p class="section-label">LIMITED OFFER</p>
+                    <h2 class="section-title">런칭 기념 특별 프로모션</h2>
+                    <p class="section-subtitle">지금 시작하면 최대 40% 할인받을 수 있습니다.</p>
+                    <!-- JS: renderSalesBundle() -->
+                    <div class="mt-10 grid md:grid-cols-2 gap-6 max-w-3xl mx-auto"></div>
                 </div>
             </section>
 
-            <section id="comparison" class="py-16">
+            <section id="comparison" class="py-20 bg-white">
                 <div class="container mx-auto px-6 text-center">
-                    <h2 class="text-3xl font-extrabold text-[var(--color-dark-grey)]">StepMaster 동작레슨 특징</h2>
-                    <!-- JS: loadWhyFeatures() (Firestore) or renderWhyFeaturesStatic() (JSON fallback) populates this list -->
-                    <ul class="mt-6 flex flex-wrap gap-4" style="justify-content: center;"></ul>
+                    <p class="section-label">WHY STEPMASTER</p>
+                    <h2 class="section-title">동작레슨의 새로운 기준</h2>
+                    <p class="section-subtitle">모션캡처 기반 피드백부터 전문가 커리큘럼까지 — StepMaster만의 6가지 차이.</p>
+                    <!-- JS: loadWhyFeatures() (Firestore) or renderWhyFeaturesStatic() (JSON fallback) -->
+                    <ul class="mt-12 flex flex-wrap gap-5" style="justify-content: center;"></ul>
                 </div>
             </section>
 
-            <section class="py-16 md:py-24 bg-[var(--color-light-grey)]">
+            <section class="py-20 md:py-28 bg-muted">
                 <div class="container mx-auto px-4 text-center">
-                    <h2 class="text-3xl md:text-4xl font-bold text-[var(--color-primary-blue)] mb-12">
-                        사용자들의 생생한 경험
-                    </h2>
-                    <!-- JS: renderTestimonials() populates this grid from src/data/siteContent.json -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+                    <p class="section-label">TESTIMONIALS</p>
+                    <h2 class="section-title">사용자들의 생생한 경험</h2>
+                    <p class="section-subtitle">전 세계 운동 전문가들이 StepMaster와 함께합니다.</p>
+                    <!-- JS: renderTestimonials() -->
+                    <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6"></div>
                 </div>
             </section>
 
-            <section id="cta-section" class="py-16 bg-[var(--color-primary-blue)] text-white">
+            <section id="cta-section" class="py-24 bg-zinc-950 text-white">
                 <div class="container mx-auto px-6 text-center">
-                    <h2 class="text-3xl md:text-4xl font-extrabold">지금 바로 StepMaster를 경험하세요!</h2>
-                    <p class="mt-3 text-white/90">무료 체험으로 AI 기반 VR 동작 교육의 혁신을 직접 느껴보세요.</p>
+                    <p class="section-label" style="color:rgba(255,255,255,0.4);">FREE TRIAL</p>
+                    <h2 class="text-3xl md:text-5xl font-black text-white" style="letter-spacing:-0.04em;">지금 바로 StepMaster를<br>경험하세요!</h2>
+                    <p class="mt-4" style="color:rgba(255,255,255,0.55);">무료 체험으로 AI 기반 VR 동작 교육의 혁신을 직접 느껴보세요.</p>
 
-                    <form id="freeTrialForm" class="mt-6 max-w-md mx-auto">
-                        <input id="emailInput" type="email" required placeholder="이메일 주소를 입력해주세요"
-                               class="w-full px-4 py-3 rounded-lg text-black focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-yellow)]" aria-label="이메일 입력">
-                        <button type="submit" class="btn-primary w-full mt-3">무료 체험 링크 받기</button>
+                    <form id="freeTrialForm" class="mt-8 max-w-md mx-auto">
+                        <div class="flex gap-2">
+                            <input id="emailInput" type="email" required placeholder="이메일 주소 입력"
+                                   class="flex-1 px-4 py-3 rounded-lg text-foreground bg-white border border-border focus:outline-none focus:ring-2 focus:ring-brand text-sm" aria-label="이메일 입력">
+                            <button type="submit" class="btn-brand" style="white-space:nowrap;">체험 링크 받기</button>
+                        </div>
                     </form>
 
-                    <p id="emailConfirmation" class="hidden mt-4 text-green-300">
+                    <p id="emailConfirmation" class="hidden mt-4" style="color:#4ade80;">
                         테스트 이메일을 <strong id="confirmedEmail"></strong> 로 발송했습니다.
                     </p>
 
-                    <div class="mt-6 flex justify-center gap-3 flex-wrap">
-                        <a href="#" class="btn-secondary" aria-label="StepMaster 앱 다운로드">앱 다운로드</a>
+                    <div class="mt-8 flex justify-center gap-3 flex-wrap">
+                        <a href="#" class="btn-hero-outline" aria-label="앱 다운로드">앱 다운로드</a>
                         <a href="#content-modules" class="btn-text-link" aria-label="모든 콘텐츠 둘러보기">모든 콘텐츠 보기 →</a>
                     </div>
                 </div>
