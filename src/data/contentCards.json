@@ -3,7 +3,7 @@
         {
             "id": "taekwondo",
             "title": "태권도",
-            "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png",
+            "imageUrl": "https://firebasestorage.googleapis.com/v0/b/vr-stepmaster.firebasestorage.app/o/main-cards%2Ftaekwondo%2F1763230903811_Image_fx%20(1).jpg?alt=media&token=17476c83-a660-4d6e-9c98-f0cc3cc2ee21",
             "description": ["정통 품새/고단자 커리큘럼", "실시간 자세 스코어", "코치 모드 리플레이"],
             "buttonText": "태권도 시작하기",
             "onclick": "taekwondo-style-selection-page",

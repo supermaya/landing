@@ -1,0 +1,31 @@
+{
+    "taekwondo": [
+        { "id": "wt", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png" },
+        { "id": "itf", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png" }
+    ],
+    "wtPoomsae": [
+        { "id": "general", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Color_CardImage.jpg" },
+        { "id": "blackbelt", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/TK_Black_CardImage_Low.jpg" }
+    ],
+    "itfPattern": [
+        { "id": "color", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png" },
+        { "id": "black", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Taekwondo_s2.png" }
+    ],
+    "yoga": [
+        { "id": "bodyReset", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png" },
+        { "id": "burnBuild", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png" },
+        { "id": "calmRestore", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Yoga_s.png" }
+    ],
+    "dance": [
+        { "id": "street", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png" },
+        { "id": "social", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png" },
+        { "id": "traditional", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Dabce_small.png" }
+    ],
+    "health": [
+        { "id": "weight", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png" },
+        { "id": "gymnastics", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png" },
+        { "id": "aerobics", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png" },
+        { "id": "pilates", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png" },
+        { "id": "golf", "imageUrl": "https://metamotion.io/stepmaster/wp-content/uploads/2025/07/Title_Fitness_small.png" }
+    ]
+}

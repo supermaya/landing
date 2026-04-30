@@ -241,6 +241,7 @@
                     <li><button data-page="style-cards-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">스타일 카드</button></li>
                     <li><button data-page="slides-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">히어로 슬라이드</button></li>
                     <li><button data-page="why-features-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">StepMaster 특징</button></li>
+                    <li><button data-page="testimonials-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">사용자 후기</button></li>
                     <li><button data-page="preview-section-container" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">미리보기</button></li>
                 </ul>
             </div>
@@ -501,6 +502,97 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- 사용자 후기 관리 -->
+            <div id="testimonials-section" class="page-section admin-card">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-base font-semibold tracking-tight">사용자 후기 관리</h2>
+                        <p class="text-sm text-muted-foreground mt-1">랜딩페이지 "사용자들의 생생한 경험" 섹션을 관리합니다</p>
+                    </div>
+                    <button id="add-testimonial-btn" class="admin-btn admin-btn-success">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        후기 추가
+                    </button>
+                </div>
+
+                <div id="testimonials-loading" class="flex justify-center py-8">
+                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-900"></div>
+                </div>
+                <div id="testimonials-error" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm"></div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="border-b border-border">
+                            <tr>
+                                <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">아바타</th>
+                                <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">헤드라인</th>
+                                <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">출처</th>
+                                <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">순서</th>
+                                <th class="px-3 py-2.5 text-right font-semibold text-muted-foreground">작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="testimonials-tbody">
+                            <tr><td colspan="5" class="px-3 py-8 text-center text-muted-foreground">불러오는 중...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 사용자 후기 모달 -->
+            <div id="testimonial-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-lg shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+                    <div class="sticky top-0 bg-white border-b border-border px-6 py-4 flex justify-between items-center">
+                        <h3 id="testimonial-modal-title" class="text-base font-semibold">후기 추가</h3>
+                        <button id="close-testimonial-modal-btn" class="text-muted-foreground hover:text-foreground">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <form id="testimonial-form" class="p-6 space-y-4">
+                        <input type="hidden" id="testimonial-doc-id">
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5">헤드라인 <span class="text-red-500">*</span></label>
+                            <input type="text" id="t-headline" required class="admin-input" placeholder='"이것이 미래의 훈련입니다."'>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5">후기 본문 <span class="text-red-500">*</span></label>
+                            <textarea id="t-body" required rows="4" class="admin-input" style="resize:vertical;" placeholder="후기 내용을 입력하세요..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5">출처 (이름/직책) <span class="text-red-500">*</span></label>
+                            <input type="text" id="t-attribution" required class="admin-input" placeholder="- 홍길동 (태권도 7단)">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5">아바타 이미지 URL</label>
+                            <input type="url" id="t-avatar-url" class="admin-input" placeholder="https://...">
+                            <p class="text-xs text-muted-foreground mt-1">비워두면 기본 아바타가 사용됩니다</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5">아바타 이미지 업로드</label>
+                            <div class="drop-zone" id="t-avatar-drop">
+                                <svg class="mx-auto w-8 h-8 text-muted-foreground mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <p class="text-sm text-muted-foreground">클릭하거나 드래그하여 업로드</p>
+                                <p class="text-xs text-muted-foreground">PNG, JPG (최대 2MB)</p>
+                                <input type="file" id="t-avatar-file" accept="image/*" class="hidden">
+                            </div>
+                            <div id="t-avatar-preview" class="mt-2 hidden"><img id="t-avatar-img" class="w-16 h-16 rounded-full object-cover border border-border" src="" alt="미리보기"></div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5">정렬 순서</label>
+                            <input type="number" id="t-order" value="0" min="0" max="999" class="admin-input">
+                            <p class="text-xs text-muted-foreground mt-1">낮은 숫자일수록 먼저 표시됩니다</p>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <input type="checkbox" id="t-active" checked class="w-4 h-4 rounded border-border">
+                            <label for="t-active" class="text-sm font-medium">랜딩페이지에 노출</label>
+                        </div>
+                        <div class="flex gap-3 pt-4 border-t border-border">
+                            <button type="submit" id="testimonial-submit-btn" class="admin-btn admin-btn-primary flex-1 justify-center">저장</button>
+                            <button type="button" id="cancel-testimonial-btn" class="admin-btn admin-btn-secondary flex-1 justify-center">취소</button>
+                        </div>
+                    </form>
                 </div>
             </div>
 

@@ -1,54 +1,93 @@
 
-        // 카드 데이터 동적 로드
+        // ===== 카드 데이터 로딩 (속도 최적화) =====
+        const CARDS_CACHE_KEY = 'sm_content_cards_v1';
+
         async function loadContentCards() {
-            // 기본 카드 데이터 (JSON 파일에서 로드)
-            let defaultCards;
-            try {
-                defaultCards = await fetch('./src/data/contentCards.json').then(r => r.json());
-            } catch (e) {
-                console.warn('contentCards.json 로드 실패, 하드코딩 기본값 사용:', e);
-                defaultCards = { core: [], additional: [] };
-            }
-
-            let cards = defaultCards;
-
-            // Firestore에서 카드 데이터 로드 시도 (캐시 우회)
-            if (window.firebaseDB) {
+            // 1) sessionStorage 캐시 확인 → 있으면 즉시 렌더링
+            const cached = sessionStorage.getItem(CARDS_CACHE_KEY);
+            if (cached) {
                 try {
-                    const docRef = doc(window.firebaseDB, 'settings', 'contentCards');
-                    // 서버에서 직접 가져오기 (캐시 무시)
-                    const docSnap = await getDoc(docRef, { source: 'server' });
-
-                    if (docSnap.exists()) {
-                        const firestoreCards = docSnap.data().cards || [];
-                        console.log('Firestore에서 카드 데이터 로드 성공:', firestoreCards.length + '개');
-
-                        // Firestore 데이터를 core/additional로 분리
-                        if (firestoreCards.length > 0) {
-                            cards.core = firestoreCards.slice(0, 3).map((card, index) => ({
-                                ...card,
-                                onclick: defaultCards.core[index]?.onclick || '#'
-                            }));
-                            cards.additional = firestoreCards.slice(3).map((card, index) => ({
-                                ...card,
-                                onclick: defaultCards.additional[index]?.onclick || '#'
-                            }));
-
-                            // Firestore 데이터가 있으면 강제로 업데이트
-                            renderCards('core-content-cards', cards.core, true);
-                            renderCards('additional-content-cards', cards.additional, true);
-                            return; // 렌더링 완료 후 함수 종료
-                        }
-                    }
-                } catch (error) {
-                    console.warn('Firestore에서 카드 로드 실패, 기본 데이터 사용:', error);
-                    console.warn('에러 상세:', error.code, error.message);
+                    const { core, additional } = JSON.parse(cached);
+                    renderCards('core-content-cards', core, true);
+                    renderCards('additional-content-cards', additional, true);
+                    // 백그라운드에서 Firestore 갱신 (캐시 만료 전에도 요청)
+                    refreshCardsFromFirestore(core, additional);
+                    return;
+                } catch (e) {
+                    sessionStorage.removeItem(CARDS_CACHE_KEY);
                 }
             }
 
-            // 기본 카드 렌더링 (Firestore 데이터가 없을 때만)
-            renderCards('core-content-cards', cards.core);
-            renderCards('additional-content-cards', cards.additional);
+            // 2) JSON fetch + Firestore import 병렬 실행
+            const [defaultCards, firestoreModule] = await Promise.all([
+                fetch('./src/data/contentCards.json')
+                    .then(r => r.json())
+                    .catch(() => ({ core: [], additional: [] })),
+                import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js')
+                    .catch(() => null)
+            ]);
+
+            // 3) JSON 데이터로 즉시 렌더링 (사용자에게 카드 즉시 표시)
+            renderCards('core-content-cards', defaultCards.core);
+            renderCards('additional-content-cards', defaultCards.additional);
+
+            // 4) Firestore에서 실제 데이터 로드
+            if (firestoreModule && window.firebaseDB) {
+                try {
+                    const { doc, getDoc } = firestoreModule;
+                    // cache-first: 네트워크 없어도 캐시에서 증답
+                    const docRef = doc(window.firebaseDB, 'settings', 'contentCards');
+                    const docSnap = await getDoc(docRef);
+
+                    if (docSnap.exists()) {
+                        const firestoreCards = docSnap.data().cards || [];
+                        if (firestoreCards.length > 0) {
+                            const core = firestoreCards.slice(0, 3).map((card, i) => ({
+                                ...card,
+                                onclick: defaultCards.core[i]?.onclick || '#'
+                            }));
+                            const additional = firestoreCards.slice(3).map((card, i) => ({
+                                ...card,
+                                onclick: defaultCards.additional[i]?.onclick || '#'
+                            }));
+
+                            renderCards('core-content-cards', core, true);
+                            renderCards('additional-content-cards', additional, true);
+
+                            // sessionStorage에 캐시 저장
+                            sessionStorage.setItem(CARDS_CACHE_KEY, JSON.stringify({ core, additional }));
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Firestore 카드 로드 실패, JSON 폴백 유지:', err.message);
+                }
+            }
+        }
+
+        // 백그라운드 Firestore 갱신 (캐시 히트 후 호출)
+        async function refreshCardsFromFirestore(cachedCore, cachedAdditional) {
+            if (!window.firebaseDB) return;
+            try {
+                const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                const docRef = doc(window.firebaseDB, 'settings', 'contentCards');
+                const docSnap = await getDoc(docRef);
+                if (!docSnap.exists()) return;
+
+                const firestoreCards = docSnap.data().cards || [];
+                if (firestoreCards.length === 0) return;
+
+                // 캐시와 동일하면 렌더링 스킵
+                const firstUrl = firestoreCards[0]?.imageUrl;
+                if (firstUrl === cachedCore[0]?.imageUrl) return;
+
+                const defaultCards = await fetch('./src/data/contentCards.json').then(r => r.json()).catch(() => ({ core: [], additional: [] }));
+                const core = firestoreCards.slice(0, 3).map((card, i) => ({ ...card, onclick: defaultCards.core[i]?.onclick || '#' }));
+                const additional = firestoreCards.slice(3).map((card, i) => ({ ...card, onclick: defaultCards.additional[i]?.onclick || '#' }));
+
+                renderCards('core-content-cards', core, true);
+                renderCards('additional-content-cards', additional, true);
+                sessionStorage.setItem(CARDS_CACHE_KEY, JSON.stringify({ core, additional }));
+            } catch (e) { /* 조용히 실패 */ }
         }
 
         /**
@@ -62,18 +101,12 @@
             const container = document.getElementById(containerId);
             if (!container) return;
 
-            // forceUpdate가 true이거나 컨테이너가 비어있으면 렌더링
             if (forceUpdate) {
-                // 기존 내용을 모두 지우고 새로 렌더링
                 container.innerHTML = '';
-                console.log('Firestore 데이터로 카드를 업데이트합니다:', containerId);
             } else if (container.children.length > 0) {
-                // 컨테이너가 비어있지 않으면 (이미 HTML에 카드가 있으면) 렌더링하지 않음
-                console.log('카드가 이미 렌더링되어 있으므로 스킵합니다:', containerId);
                 return;
             }
 
-            // Generate descriptive alt text based on card category
             const getAltText = (cardTitle, cardId) => {
                 const altTextMap = {
                     'taekwondo': '태권도 수련생들이 도복을 입고 품새를 수련하는 모습',
@@ -86,23 +119,26 @@
                 return altTextMap[cardId] || `${cardTitle} 프로그램 대표 이미지`;
             };
 
-            cardsData.forEach(card => {
+            // 첫 배치(core)만 즉시 로드, 나머지는 lazy
+            const isCore = containerId === 'core-content-cards';
+
+            cardsData.forEach((card, idx) => {
                 const bgColor = card.backgroundColor || 'var(--color-primary-blue)';
                 const altText = getAltText(card.title, card.id);
+                // core 카드 3장은 화면에 바로 보이므로 eager + high priority
+                const imgAttrs = isCore
+                    ? 'loading="eager" fetchpriority="high" decoding="sync"'
+                    : 'loading="lazy" fetchpriority="low" decoding="async"';
 
-                // Enhanced card HTML with better structure and accessibility
                 const cardHTML = `
                     <article class="block w-full card-style" role="article" aria-label="${card.title} 프로그램 카드">
-                        <!-- 16:9 Image Container -->
-                        <div class="card-image-container" style="background: ${bgColor};">
+                        <div class="card-image-container" style="background:${bgColor};">
                             <img src="${card.imageUrl}"
                                  alt="${altText}"
                                  class="card-image"
-                                 loading="lazy"
-                                 decoding="async">
+                                 ${imgAttrs}
+                                 onerror="this.style.opacity='0'">
                         </div>
-
-                        <!-- Card Content -->
                         <div class="card-content">
                             <h3 class="card-title">${card.title}</h3>
                             <div class="card-description">
@@ -121,7 +157,6 @@
                 container.insertAdjacentHTML('beforeend', cardHTML);
             });
 
-            // Initialize Intersection Observer for scroll animations
             initCardAnimations();
         }
 
@@ -211,7 +246,6 @@
                 description: '500MP 모캡 스튜디오 · 실시간 VR · 전문가 커리큘럼',
                 imageUrl: '',
                 buttons: [
-                    { text: '할인코드받기', link: '#cta-section', class: 'btn-primary' },
                     { text: '1분 데모 보기', link: '#reel-video-2', class: 'btn-secondary' },
                     { text: '콘텐츠 구경하기 →', link: '#content-modules', class: 'btn-text-link' }
                 ]
@@ -282,10 +316,9 @@
                             </div>
                         </div>
 
-                        <!-- 좌측 하단 버튼 (무료 체험, 1분 데모) -->
+                        <!-- 좌측 하단 버튼 (데모 보기) -->
                         <div class="absolute bottom-8 left-6 flex flex-wrap gap-3 z-20">
                             <a href="${slide.buttons[0].link}" class="${slide.buttons[0].class}" aria-label="${slide.buttons[0].text}">${slide.buttons[0].text}</a>
-                            <a href="${slide.buttons[1].link}" class="${slide.buttons[1].class}" aria-label="${slide.buttons[1].text}">${slide.buttons[1].text}</a>
                         </div>
 
                         <!-- 중앙 하단 슬라이드 컨트롤러 -->
@@ -687,9 +720,8 @@
         }
 
         // 페이지 로드 시 카드 데이터 및 영상 데이터 로드
-        window.addEventListener('DOMContentLoaded', () => {
-            console.log('🚀 DOMContentLoaded 이벤트 발생');
-            console.log('loadWhyFeatures 함수 정의 확인:', typeof loadWhyFeatures);
+        function initLoaders() {
+            console.log('🚀 initLoaders 시작');
 
             loadHeroSlides();
             loadContentCards();
@@ -698,11 +730,17 @@
             loadPageCards();
             loadSiteContent();
 
-            console.log('🎯 loadWhyFeatures 호출 시작');
             try {
                 loadWhyFeatures();
             } catch (error) {
-                console.error('❌ loadWhyFeatures 호출 중 에러:', error);
+                console.error('❌ loadWhyFeatures 오류:', error);
             }
-        });
+        }
+
+        // module 스크립트에서 DOMContentLoaded가 이미 fired된 연에 대비
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initLoaders);
+        } else {
+            initLoaders();
+        }
 

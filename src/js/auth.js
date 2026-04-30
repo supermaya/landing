@@ -1,4 +1,4 @@
-﻿        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
         import { getFirestore, doc, setDoc, getDoc, updateDoc, collection } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
         import { logEvent } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js';
 
@@ -571,6 +571,12 @@
             try {
                 await signOut(auth);
                 console.log('로그아웃 성공');
+                // 로그아웃 후 랜딩 페이지로 이동
+                if (typeof showPage === 'function') {
+                    showPage('landing-page');
+                } else {
+                    window.location.reload();
+                }
             } catch (error) {
                 console.error('로그아웃 실패:', error);
             }
@@ -583,70 +589,77 @@
             const userMenu = document.getElementById('user-menu');
 
             if (user) {
-                // 로그인 상태
+                // 로그인 상태: 로그인 버튼 숨기고 avatar 버튼 표시
                 loginButton.classList.add('hidden');
                 if (mobileLoginButton) mobileLoginButton.classList.add('hidden');
-                userMenu.classList.remove('hidden');
+                // user-menu는 기본적으로 hidden 유지 (클릭 시만 열림)
+                userMenu.classList.add('hidden');
 
                 // Firestore에서 사용자 정보 가져오기
-                const userDoc = await getDoc(doc(db, 'users', user.uid));
-                const userData = userDoc.data();
+                let userName = user.displayName || user.email;
+                let userRole = 'user';
+                try {
+                    const userDoc = await getDoc(doc(db, 'users', user.uid));
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data();
+                        userName = userData?.name || userName;
+                        userRole = userData?.role || 'user';
+                    }
+                } catch (e) { /* Firestore 실패 시 기본값 사용 */ }
 
-                // 사용자 정보 표시
-                const userName = userData?.name || user.displayName || user.email;
-                const userRole = userData?.role || 'user';
-
+                // user-menu 정보 채우기
                 document.getElementById('user-name').textContent = userName;
                 document.getElementById('user-role').textContent = roleNames[userRole];
                 document.getElementById('user-avatar').textContent = userName.charAt(0).toUpperCase();
 
-                // 네비게이션에 사용자 메뉴 추가
-                const navUserMenu = document.querySelector('#main-nav .md\\:flex.items-center.space-x-4');
-                if (navUserMenu && !document.getElementById('nav-user-dropdown')) {
-                    const userDropdown = document.createElement('div');
-                    userDropdown.id = 'nav-user-dropdown';
-                    userDropdown.className = 'relative group';
-                    userDropdown.innerHTML = `
-                        <button class="flex items-center space-x-2 text-gray-700 hover:text-primary-blue transition">
-                            <div class="w-8 h-8 bg-primary-blue rounded-full flex items-center justify-center text-white font-bold text-sm">
-                                ${userName.charAt(0).toUpperCase()}
-                            </div>
-                            <span class="hidden lg:block">${userName}</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                            </svg>
-                        </button>
-                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                            <div class="px-4 py-3 border-b">
-                                <p class="text-sm font-semibold text-gray-700">${userName}</p>
-                                <p class="text-xs text-gray-500">${roleNames[userRole]}</p>
-                            </div>
-                            <button onclick="handleLogout()" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-b-lg">
-                                로그아웃
-                            </button>
-                        </div>
-                    `;
-                    navUserMenu.appendChild(userDropdown);
+                // 네비게이션 avatar 버튼 추가 (없으면 생성)
+                const navRight = document.querySelector('#main-nav .hidden.md\\:flex.items-center.space-x-3');
+                if (navRight && !document.getElementById('nav-avatar-btn')) {
+                    const avatarBtn = document.createElement('button');
+                    avatarBtn.id = 'nav-avatar-btn';
+                    avatarBtn.className = 'w-9 h-9 rounded-full bg-gray-800 text-white font-bold text-sm flex items-center justify-center hover:ring-2 hover:ring-brand transition-all';
+                    avatarBtn.setAttribute('aria-label', '회원 메뉴 열기');
+                    avatarBtn.textContent = userName.charAt(0).toUpperCase();
+                    avatarBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        userMenu.classList.toggle('hidden');
+                    });
+                    navRight.appendChild(avatarBtn);
                 }
 
-                console.log('로그인된 사용자:', {
-                    name: userName,
-                    role: userRole,
-                    email: user.email
-                });
+                console.log('로그인된 사용자:', { name: userName, role: userRole, email: user.email });
             } else {
                 // 로그아웃 상태
                 loginButton.classList.remove('hidden');
                 if (mobileLoginButton) mobileLoginButton.classList.remove('hidden');
                 userMenu.classList.add('hidden');
 
-                // 네비게이션에서 사용자 메뉴 제거
+                // avatar 버튼 제거
+                const avatarBtn = document.getElementById('nav-avatar-btn');
+                if (avatarBtn) avatarBtn.remove();
+
+                // 구형 nav-user-dropdown 제거
                 const navUserDropdown = document.getElementById('nav-user-dropdown');
-                if (navUserDropdown) {
-                    navUserDropdown.remove();
+                if (navUserDropdown) navUserDropdown.remove();
+
+                // 로그인이 필요한 페이지에 있으면 홈으로 이동
+                const protectedPages = ['user-info-page'];
+                const activePage = document.querySelector('.page-container:not(.hidden)');
+                if (activePage && protectedPages.includes(activePage.id)) {
+                    if (typeof showPage === 'function') showPage('landing-page');
                 }
             }
         }
+
+        // 외부 클릭 시 user-menu 닫기
+        document.addEventListener('click', (e) => {
+            const userMenu = document.getElementById('user-menu');
+            const avatarBtn = document.getElementById('nav-avatar-btn');
+            if (!userMenu || userMenu.classList.contains('hidden')) return;
+            if (!userMenu.contains(e.target) && e.target !== avatarBtn) {
+                userMenu.classList.add('hidden');
+            }
+        });
 
         // 인증 상태 변경 감지
         onAuthStateChanged(auth, (user) => {

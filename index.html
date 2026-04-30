@@ -85,6 +85,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <!-- Firebase / Storage preconnect -->
+    <link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com">
+    <link rel="dns-prefetch" href="https://firestore.googleapis.com">
 
     <!-- StepMaster: Meta / Open Graph -->
     <meta name="description" content="AI 기반 VR 동작 학습 플랫폼 StepMaster. 모션캡처 데이터로 검증된 커리큘럼과 실시간 자세 피드백. 태권도·요가·태극권·댄스까지 한 곳에서.">
@@ -361,7 +366,7 @@
     </div>
 
     <!-- 사용자 프로필 메뉴 -->
-    <div id="user-menu" class="hidden fixed top-4 right-4 z-40">
+    <div id="user-menu" class="hidden fixed top-16 right-4 z-50">
         <div class="bg-white rounded-lg shadow-lg p-4 min-w-[200px]">
             <div class="flex items-center gap-3 pb-3 border-b">
                 <div class="w-10 h-10 bg-primary-blue rounded-full flex items-center justify-center text-white font-bold">
@@ -388,7 +393,7 @@
     </div>
 
     <!-- 네비게이션 바 -->
-    <nav id="main-nav" class="fixed top-0 left-0 right-0 z-40 border-b border-border" style="background-color: rgba(255,255,255,0.95); backdrop-filter: blur(8px);">
+    <nav id="main-nav" class="fixed top-0 left-0 right-0 z-50 border-b border-border" style="background-color: rgba(255,255,255,0.95); backdrop-filter: blur(8px);">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- 로고 -->
