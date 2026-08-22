@@ -644,7 +644,7 @@
 
                 // 로그인이 필요한 페이지에 있으면 홈으로 이동
                 const protectedPages = ['user-info-page'];
-                const activePage = document.querySelector('.page-container:not(.hidden)');
+                const activePage = document.querySelector('.page[style*="flex"]');
                 if (activePage && protectedPages.includes(activePage.id)) {
                     if (typeof showPage === 'function') showPage('landing-page');
                 }

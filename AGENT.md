@@ -118,8 +118,9 @@ showPage(pageId)          ← router.js
 | `heroSlides/{slideId}` | `.title`, `.imageUrl`, `.active`, `.order` | 히어로 슬라이더 슬라이드 |
 | `whyStepMasterFeatures/{id}` | `.title`, `.iconUrl`, `.active`, `.order` | "왜 StepMaster인가" 피처 |
 | `testimonials/{id}` | `.name`, `.review`, `.rating`, `.active` | 사용자 후기 |
-| `users/{uid}` | `.email`, `.name`, `.role`, `.createdAt` | 회원 정보 |
+| `users/{uid}` | `.email`, `.name`, `.role`, `.createdAt`, `.metaLinked`, `.metaUserId` | 회원 정보 + Meta 연동 상태 |
 | `users/{uid}/coupons/{code}` | `.code`, `.used`, `.createdAt` | 회원 쿠폰 |
+| `users/{uid}/metaPurchases/{sku}` | `.sku`, `.name`, `.grantTime`, `.syncedAt` | Meta Quest 구매 아이템 (Functions Admin SDK만 쓰기) |
 | `email_signups/{id}` | `.email`, `.createdAt` | 무료 체험 신청 이메일 |
 
 ### 데이터 로딩 전략 (`loaders.js`)
@@ -275,3 +276,76 @@ const firebaseConfig = {
 | Firestore 위치 | `nam5` (us-central) |
 | Storage Bucket | `vr-stepmaster.firebasestorage.app` |
 | Auth Domain | `vr-stepmaster.firebaseapp.com` |
+
+---
+
+## 13. Meta Quest 연동 (AGENT_INSTRUCTIONS 구현 완료)
+
+### 구현 파일
+
+| 파일 | 역할 |
+|------|------|
+| `src/js/metaAuth.js` | 프론트엔드 Meta Auth 모듈 (window.MetaAuth 전역 등록) |
+| `functions/src/index.ts` | Firebase Functions 4개 엔드포인트 |
+| `functions/src/metaApi.ts` | Meta Graph API 유틸리티 (S2S 호출) |
+
+### Firebase Functions 엔드포인트
+
+| 엔드포인트 | 메서드 | 설명 |
+|---|---|---|
+| `/metaAuthUrl` | GET | Meta OAuth URL 생성 (Firebase ID Token 필요) |
+| `/metaCallback` | GET | OAuth 콜백 → 팝업으로 postMessage 전달 |
+| `/linkMetaAccount` | POST | orgScopedId + oauthToken 검증 및 Firestore 저장 |
+| `/syncMetaPurchases` | POST | Meta S2S viewer_purchases 조회 → Firestore 배치 쓰기 |
+
+Functions base URL: `https://us-central1-vr-stepmaster.cloudfunctions.net`
+
+### 프론트엔드 window.MetaAuth API
+
+```javascript
+window.MetaAuth.init()             // Meta OAuth 팝업 열기
+window.MetaAuth.sync()             // 구매 내역 강제 동기화
+window.MetaAuth.getPurchases()     // Firestore에서 구매 목록 반환
+window.MetaAuth.getRecommendations(purchases) // 미보유 아이템 추천
+window.MetaAuth.isLinked()         // Meta 연동 여부 (boolean)
+```
+
+### SKU 목록 (ALL_SKUS)
+
+| SKU | 이름 | 가격 |
+|-----|------|------|
+| `taekwondo_basic` | 태권도 베이직 | ₩9,900 |
+| `taekwondo_poomsae` | 태권도 품새 풀팩 | ₩19,900 |
+| `yoga_beginner` | 요가 입문 | ₩7,900 |
+| `yoga_advanced` | 요가 어드밴스드 | ₩14,900 |
+| `dance_kpop` | K-POP 댄스 | ₩12,900 |
+| `health_full` | 헬스 풀팩 | ₩16,900 |
+| `taichi_basic` | 태극권 입문 | ₩8,900 |
+
+> ⚠️ SKU는 Meta Developer Dashboard → Add-ons 탭과 반드시 일치해야 함
+
+### Secrets 관리
+
+```bash
+# Firebase Secret Manager (절대 코드에 직접 넣지 말 것)
+firebase functions:secrets:set META_APP_ID
+firebase functions:secrets:set META_APP_SECRET
+```
+
+### user-info-page Meta 섹션 구조
+
+```
+user-info-page
+├── 프로필 카드 (기존)
+├── 빠른 액세스 / 로그아웃 (기존)
+├── [섹션 A] #meta-link-banner      ← 미연동 시 표시
+├── [섹션 B] #meta-purchases-section ← 연동 후 표시 (내 VR 콘텐츠)
+└── [섹션 C] #meta-recommendations-section ← 항상 표시 (추천 + 프로모 배너)
+```
+
+### 보안 원칙
+
+1. **App Secret 프론트엔드 노출 절대 금지** — Firebase Secret Manager에서만 관리
+2. **metaPurchases 서브컬렉션 직접 쓰기 금지** — Firestore Rules에서 `allow write: if false`
+3. **Meta 연동 필드(`metaLinked`, `metaUserId`) 프론트 직접 수정 금지** — Rules에서 `affectedKeys` 차단
+4. **CORS 허용 오리진** — `https://stepmaster.io` + `http://localhost:8080`만 허용

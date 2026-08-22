@@ -291,7 +291,7 @@
     </div>
 
     <!-- 유저 정보 페이지 -->
-    <div id="user-info-page" class="hidden page-container">
+    <div id="user-info-page" class="page page-container min-h-screen" style="display:none; flex-direction:column;">
         <div class="min-h-screen bg-gradient-to-br from-primary-blue/10 to-background-light py-16">
             <div class="container mx-auto px-6 max-w-4xl">
                 <!-- 헤더 -->
@@ -344,15 +344,95 @@
                     </div>
                 </div>
 
-                <!-- 로그아웃 -->
-                <div class="bg-white rounded-2xl shadow-xl p-8">
-                    <h3 class="text-xl font-bold text-primary-dark mb-4">계정 관리</h3>
-                    <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-lg transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                        </svg>
-                        로그아웃
-                    </button>
+                <!-- ─────────────────────────────────────────────────────── -->
+                <!-- 섹션 A: Meta Quest 계정 연동 배너 (미연동 상태에서만 표시) -->
+                <!-- ─────────────────────────────────────────────────────── -->
+                <div id="meta-link-banner" class="hidden meta-link-banner mt-6">
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0 w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white text-xl font-bold">M</div>
+                        <div class="flex-1">
+                            <h3 class="text-lg font-bold text-gray-800 mb-1">Meta Quest 계정 연동</h3>
+                            <p class="text-sm text-gray-600 mb-4">연동하면 구매한 VR 콘텐츠를 여기서 바로 확인할 수 있습니다</p>
+                            <button id="btn-meta-link"
+                                    onclick="window.MetaAuth?.init().catch(e => alert(e.message))"
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                                </svg>
+                                Meta Quest 연동하기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ─────────────────────────────────────────────────────── -->
+                <!-- 섹션 B: 내 VR 아이템 (Meta 연동 후 표시)                 -->
+                <!-- ─────────────────────────────────────────────────────── -->
+                <div id="meta-purchases-section" class="hidden mt-6">
+                    <div class="bg-white rounded-2xl shadow-xl p-8">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-xl font-bold text-primary-dark">내 VR 콘텐츠</h3>
+                            <button id="btn-sync-purchases"
+                                    onclick="handleSyncPurchases()"
+                                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                                <span id="sync-icon">↻</span>
+                                새로고침
+                            </button>
+                        </div>
+
+                        <!-- 구매 아이템 그리드 -->
+                        <div id="purchases-grid" class="hidden grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+
+                        <!-- 빈 상태 -->
+                        <div id="purchases-empty" class="hidden text-center py-12">
+                            <div class="text-5xl mb-4">📦</div>
+                            <p class="text-gray-600 font-semibold mb-1">아직 구매한 콘텐츠가 없습니다</p>
+                            <p class="text-gray-400 text-sm mb-4">Meta Quest 스토어에서 StepMaster 콘텐츠를 구매해보세요</p>
+                            <a href="https://www.meta.com/experiences/" target="_blank" rel="noopener"
+                               class="inline-block px-5 py-2 bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold rounded-lg transition">
+                                Meta Quest 스토어 바로가기 →
+                            </a>
+                        </div>
+
+                        <!-- 로딩 상태 -->
+                        <div id="purchases-loading" class="text-center py-8">
+                            <div class="sync-spinner mx-auto mb-3"></div>
+                            <p class="text-gray-500 text-sm">구매 내역을 불러오는 중...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ─────────────────────────────────────────────────────── -->
+                <!-- 섹션 C: 추천 콘텐츠 + 프로모션 배너                       -->
+                <!-- ─────────────────────────────────────────────────────── -->
+                <div id="meta-recommendations-section" class="mt-6">
+                    <div class="bg-white rounded-2xl shadow-xl p-8">
+                        <h3 id="recommendations-title" class="text-xl font-bold text-primary-dark mb-6">StepMaster VR 콘텐츠</h3>
+
+                        <!-- 프로모션 배너 -->
+                        <div id="promo-banner" class="promo-banner bg-gradient-to-r from-purple-600 to-blue-600 mb-6">
+                            <div>
+                                <p class="font-bold text-lg">🎉 첫 구매 20% 할인</p>
+                                <p class="text-white/80 text-sm">쿠폰코드 <strong class="text-yellow-300">STEP20</strong> · ~2025.12.31</p>
+                            </div>
+                            <button id="btn-copy-promo"
+                                    onclick="copyPromoCode('STEP20')"
+                                    class="flex-shrink-0 px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm font-semibold rounded-lg transition">
+                                코드 복사
+                            </button>
+                        </div>
+
+                        <!-- 추천 아이템 그리드 -->
+                        <div id="recommendations-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            <!-- JS로 동적 생성 -->
+                        </div>
+
+                        <!-- 빈 상태 (모두 보유한 경우) -->
+                        <div id="recommendations-empty" class="hidden text-center py-8">
+                            <div class="text-5xl mb-3">🏆</div>
+                            <p class="text-gray-600 font-semibold">모든 콘텐츠를 보유하고 있습니다!</p>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 뒤로가기 버튼 -->
@@ -389,6 +469,14 @@
                 </svg>
                 내 정보
             </button>
+            <div class="border-t mt-2 pt-2">
+                <button onclick="handleLogout()" class="w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-red-50 rounded flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                    로그아웃
+                </button>
+            </div>
         </div>
     </div>
 
@@ -435,7 +523,7 @@
                             <a href="#" onclick="showPage('calm-restore-yoga-content-page'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-b-lg">Calm & Restore Series</a>
                         </div>
                     </div>
-                    <a href="#" onclick="showPage('taichi-content-page'); return false;" class="nav-link text-gray-700 hover:text-primary-blue transition">
+                    <a href="#" onclick="showPage('taichi-style-selection-page'); return false;" class="nav-link text-gray-700 hover:text-primary-blue transition">
                         태극권
                     </a>
                     <div class="relative group">
@@ -466,6 +554,9 @@
                             <a href="#" onclick="return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-b-lg">커뮤니티 & 게임화 모듈</a>
                         </div>
                     </div>
+                    <a href="#" onclick="showPage('blog-page'); window.StepMasterBlog?.load(); return false;" class="nav-link text-gray-700 hover:text-primary-blue transition">
+                        블로그
+                    </a>
                 </div>
 
                 <!-- 우측 버튼들 -->
@@ -520,7 +611,7 @@
                     </div>
                 </div>
 
-                <a href="#" onclick="showPage('taichi-content-page'); toggleMobileMenu(); return false;" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">태극권</a>
+                <a href="#" onclick="showPage('taichi-style-selection-page'); toggleMobileMenu(); return false;" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">태극권</a>
 
                 <div class="px-3 py-2">
                     <button onclick="toggleMobileSubmenu('mobile-dance')" class="flex justify-between items-center w-full text-gray-700">
@@ -553,6 +644,7 @@
                 </div>
 
                 <div class="pt-4 pb-2">
+                    <a href="#" onclick="showPage('blog-page'); window.StepMasterBlog?.load(); toggleMobileMenu(); return false;" class="block px-3 py-2 mb-2 text-gray-700 hover:bg-gray-100 rounded">블로그</a>
                     <button id="mobile-login-button" class="btn-primary w-full" onclick="openAuthModal('login')">
                         로그인
                     </button>
@@ -565,6 +657,52 @@
     <div id="user-menu-nav" class="hidden">
         <!-- 이 요소는 JavaScript에서 동적으로 네비게이션에 추가됩니다 -->
     </div>
+
+        <section id="blog-page" class="page min-h-screen flex-col bg-gray-50" style="display:none;">
+            <header class="blog-hero text-white">
+                <div class="container mx-auto px-4 max-w-6xl blog-hero-inner">
+                    <div class="max-w-3xl">
+                        <p class="blog-eyebrow">STEPMASTER JOURNAL</p>
+                        <h1 class="text-4xl md:text-6xl font-black mt-4 leading-tight">움직임을 배우는<br class="hidden sm:block"> 가장 즐거운 방법</h1>
+                        <p class="text-slate-300 mt-5 max-w-2xl text-base md:text-lg leading-8">태권도부터 요가, 태극권, 댄스, 헬스, 골프까지. 더 정확하고 건강하게 움직이기 위한 실전 가이드와 StepMaster 소식을 만나보세요.</p>
+                    </div>
+                    <div class="blog-hero-mark" aria-hidden="true">SM</div>
+                </div>
+            </header>
+            <main class="container mx-auto px-4 py-12 max-w-6xl flex-grow">
+                <nav aria-label="블로그 카테고리" class="blog-filter-nav overflow-x-auto pb-2">
+                    <div id="blog-category-filters" class="flex min-w-max gap-2">
+                        <button type="button" data-blog-category="전체" class="blog-category-btn rounded-full px-5 py-2.5 text-sm font-semibold bg-zinc-900 text-white">전체</button>
+                        <button type="button" data-blog-category="태권도" class="blog-category-btn rounded-full px-5 py-2.5 text-sm font-semibold bg-white border border-gray-200 text-gray-700">태권도</button>
+                        <button type="button" data-blog-category="요가" class="blog-category-btn rounded-full px-5 py-2.5 text-sm font-semibold bg-white border border-gray-200 text-gray-700">요가</button>
+                        <button type="button" data-blog-category="태극권" class="blog-category-btn rounded-full px-5 py-2.5 text-sm font-semibold bg-white border border-gray-200 text-gray-700">태극권</button>
+                        <button type="button" data-blog-category="댄스" class="blog-category-btn rounded-full px-5 py-2.5 text-sm font-semibold bg-white border border-gray-200 text-gray-700">댄스</button>
+                        <button type="button" data-blog-category="헬스" class="blog-category-btn rounded-full px-5 py-2.5 text-sm font-semibold bg-white border border-gray-200 text-gray-700">헬스</button>
+                        <button type="button" data-blog-category="골프" class="blog-category-btn rounded-full px-5 py-2.5 text-sm font-semibold bg-white border border-gray-200 text-gray-700">골프</button>
+                    </div>
+                </nav>
+                <section id="blog-featured-section" class="mt-9">
+                    <p class="text-xs font-bold tracking-[0.18em] text-blue-600">FEATURED</p>
+                    <div id="blog-featured" class="mt-3"></div>
+                </section>
+                <div id="blog-latest-header" class="flex items-end justify-between gap-4 mt-14 mb-1">
+                    <div><p class="text-xs font-bold tracking-[0.18em] text-blue-600">LATEST STORIES</p><h2 id="blog-list-title" class="text-2xl md:text-3xl font-black text-gray-900 mt-2">최신 콘텐츠</h2></div>
+                    <p id="blog-result-count" class="text-sm text-gray-500"></p>
+                </div>
+                <div id="blog-loading" class="text-center text-gray-500 py-16">게시글을 불러오는 중입니다.</div>
+                <div id="blog-empty" class="hidden text-center bg-white rounded-2xl border border-gray-200 py-16 text-gray-500">등록된 게시글이 없습니다.</div>
+                <div id="blog-list" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 mt-7"></div>
+                <article id="blog-detail" class="hidden bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden max-w-4xl mx-auto">
+                    <img id="blog-detail-image" class="hidden w-full max-h-[480px] object-cover" alt="">
+                    <div class="p-6 md:p-10">
+                        <button type="button" id="blog-back-button" class="text-sm font-semibold text-blue-600 hover:text-blue-800 mb-6">← 목록으로</button>
+                        <p id="blog-detail-meta" class="text-sm text-gray-500"></p>
+                        <h2 id="blog-detail-title" class="text-3xl md:text-4xl font-black text-gray-900 mt-3"></h2>
+                        <div id="blog-detail-content" class="mt-8 text-gray-700 leading-8 whitespace-pre-wrap"></div>
+                    </div>
+                </article>
+            </main>
+        </section>
 
     <!-- Main application container -->
     <div id="app-container" class="max-w-screen-xl mx-auto pt-16">
@@ -3217,8 +3355,155 @@
 
     <!-- Application Modules -->
     <script type="module" src="./src/js/auth.js"></script>
+    <script type="module" src="./src/js/metaAuth.js"></script>
+    <script type="module" src="./src/js/blog.js"></script>
     <script src="./src/js/router.js" defer></script>
     <script src="./src/js/ui.js" defer></script>
+
+    <!-- Meta Quest UI 로직 -->
+    <script type="module">
+        // ── 날짜 포맷 헬퍼 ─────────────────────────────────────────────
+        function formatDate(timestamp) {
+            if (!timestamp) return '-';
+            const d = timestamp.toDate ? timestamp.toDate() : new Date(timestamp * 1000);
+            return d.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
+                    .replace(/\. /g, '.').replace('.', '');
+        }
+
+        // ── renderPurchases() ──────────────────────────────────────────
+        window.renderPurchases = async function() {
+            const grid    = document.getElementById('purchases-grid');
+            const empty   = document.getElementById('purchases-empty');
+            const loading = document.getElementById('purchases-loading');
+            if (!grid) return;
+
+            // 로딩 표시
+            loading?.classList.remove('hidden');
+            grid.classList.add('hidden');
+            empty?.classList.add('hidden');
+
+            const purchases = await window.MetaAuth?.getPurchases() ?? [];
+
+            loading?.classList.add('hidden');
+
+            if (purchases.length === 0) {
+                empty?.classList.remove('hidden');
+                return;
+            }
+
+            grid.innerHTML = purchases.map(p => `
+                <div class="purchase-card">
+                    <div class="purchase-card-img">${p.name?.charAt(0) ?? '🎮'}</div>
+                    <div class="purchase-card-body">
+                        <p class="purchase-card-title">${p.name ?? p.sku}</p>
+                        <p class="purchase-card-date">${formatDate(p.grantTime)}</p>
+                        <span class="badge-owned">보유중</span>
+                    </div>
+                </div>
+            `).join('');
+            grid.classList.remove('hidden');
+
+            return purchases;
+        };
+
+        // ── renderRecommendations(purchases) ──────────────────────────
+        window.renderRecommendations = function(purchases) {
+            const grid  = document.getElementById('recommendations-grid');
+            const empty = document.getElementById('recommendations-empty');
+            const title = document.getElementById('recommendations-title');
+            if (!grid) return;
+
+            const recs = window.MetaAuth?.getRecommendations(purchases) ?? [];
+
+            if (purchases && purchases.length > 0) {
+                if (title) title.textContent = '아직 경험하지 못한 콘텐츠';
+            } else {
+                if (title) title.textContent = 'StepMaster VR 콘텐츠';
+            }
+
+            if (recs.length === 0) {
+                grid.classList.add('hidden');
+                empty?.classList.remove('hidden');
+                return;
+            }
+
+            grid.innerHTML = recs.map(item => `
+                <div class="rec-card">
+                    <div class="card-img-placeholder">${item.name?.charAt(0) ?? '🎮'}</div>
+                    ${item.promoTag ? `<span class="badge-promo badge-${item.promoTag.toLowerCase()}">${item.promoTag}</span>` : ''}
+                    <div class="rec-card-body">
+                        <p class="rec-card-title">${item.name}</p>
+                        <p class="rec-card-desc">${item.description}</p>
+                        <p class="rec-card-price">${item.price}</p>
+                        <a href="https://www.meta.com/experiences/" target="_blank" rel="noopener" class="rec-card-btn">
+                            Meta Quest에서 구매
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        // ── initUserInfoMeta() — user-info-page 진입 시 호출 ──────────
+        window.initUserInfoMeta = async function() {
+            const banner      = document.getElementById('meta-link-banner');
+            const purchasesSec = document.getElementById('meta-purchases-section');
+
+            const linked = await window.MetaAuth?.isLinked() ?? false;
+
+            if (linked) {
+                banner?.classList.add('hidden');
+                purchasesSec?.classList.remove('hidden');
+                const purchases = await window.renderPurchases();
+                window.renderRecommendations(purchases ?? []);
+            } else {
+                banner?.classList.remove('hidden');
+                purchasesSec?.classList.add('hidden');
+                window.renderRecommendations([]);
+            }
+        };
+
+        // ── handleSyncPurchases() — 새로고침 버튼 ────────────────────
+        window.handleSyncPurchases = async function() {
+            const icon = document.getElementById('sync-icon');
+            if (icon) icon.innerHTML = '<span class="sync-spinner inline-block align-middle"></span>';
+            await window.MetaAuth?.sync();
+            const purchases = await window.renderPurchases();
+            window.renderRecommendations(purchases ?? []);
+            if (icon) icon.textContent = '↻';
+        };
+
+        // ── copyPromoCode() — 쿠폰 복사 ─────────────────────────────
+        window.copyPromoCode = function(code) {
+            navigator.clipboard.writeText(code).then(() => {
+                const btn = document.getElementById('btn-copy-promo');
+                if (btn) {
+                    const orig = btn.textContent;
+                    btn.textContent = '✓ 복사됨';
+                    setTimeout(() => { btn.textContent = orig; }, 2000);
+                }
+            });
+        };
+
+        // ── Meta 구매 업데이트 이벤트 수신 ────────────────────────────
+        window.addEventListener('metaPurchasesUpdated', () => {
+            window.initUserInfoMeta();
+        });
+
+        // ── showPage 훅: user-info-page 진입 시 자동 실행 ────────────
+        // router.js의 showPage가 호출된 후에 감지
+        const _origShowPage = window.showPage;
+        if (typeof _origShowPage === 'function') {
+            window.showPage = function(pageId) {
+                _origShowPage(pageId);
+                if (pageId === 'user-info-page') {
+                    window.initUserInfoMeta();
+                }
+            };
+        } else {
+            // router.js가 defer라 아직 로드 안 됐을 수 있으므로 fallback 등록
+            window._metaPageHook = true;
+        }
+    </script>
 
 </body>
 </html>

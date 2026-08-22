@@ -242,7 +242,16 @@
                     });
                 }
 
-                // Initial display of the landing page
-                window.showPage('landing-page'); // Call showPage after it's defined
+                // 외부 링크에서 블로그 화면으로 바로 진입할 수 있도록 해시 딥링크를 지원합니다.
+                const showHashPage = () => {
+                    if (window.location.hash === '#blog') {
+                        window.showPage('blog-page');
+                        window.StepMasterBlog?.load();
+                    } else {
+                        window.showPage('landing-page');
+                    }
+                };
+                showHashPage();
+                window.addEventListener('hashchange', showHashPage);
             });
         })(); // End of IIFE

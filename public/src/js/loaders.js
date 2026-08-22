@@ -1,3 +1,4 @@
+import { getWhyFeatures } from '../../lib/whyFeatures.js';
 
         // ===== 카드 데이터 로딩 (속도 최적화) =====
         const CARDS_CACHE_KEY = 'sm_content_cards_v1';
@@ -577,11 +578,11 @@
 
             try {
                 console.log('Firestore DB:', window.firebaseDB);
-                console.log('getWhyFeatures 함수:', typeof window._getWhyFeatures);
+                console.log('getWhyFeatures 함수:', typeof getWhyFeatures);
 
                 // Firestore에서 활성화된 기능 목록 가져오기
                 console.log('Firestore에서 데이터 조회 시작...');
-                const features = await window._getWhyFeatures(window.firebaseDB);
+                const features = await getWhyFeatures(window.firebaseDB);
                 console.log('조회된 features:', features);
 
                 if (features && features.length > 0) {

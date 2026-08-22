@@ -629,3 +629,199 @@ h1, h2, h3, h4, h5, h6 {
         scroll-behavior: auto !important;
     }
 }
+
+/* =====================================================
+   Meta Quest 연동 섹션 스타일 (TASK 02)
+   ===================================================== */
+
+/* Meta 연동 배너 */
+.meta-link-banner {
+    background: linear-gradient(135deg, #e8f4fd 0%, #dbeafe 100%);
+    border: 1px solid #93c5fd;
+    border-radius: 12px;
+    padding: 20px 24px;
+}
+
+/* 구매 아이템 카드 */
+.purchase-card {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.purchase-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+.purchase-card-img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 28px;
+}
+.purchase-card-body {
+    padding: 12px;
+}
+.purchase-card-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: #111827;
+    margin-bottom: 2px;
+}
+.purchase-card-desc {
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 6px;
+}
+.purchase-card-date {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-bottom: 6px;
+}
+
+/* 보유중 뱃지 */
+.badge-owned {
+    background: #d1fae5;
+    color: #065f46;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    display: inline-block;
+}
+
+/* 프로모 뱃지 */
+.badge-promo {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.badge-new { background: #dbeafe; color: #1e40af; }
+.badge-best { background: #fef3c7; color: #92400e; }
+
+/* 추천 카드 이미지 placeholder */
+.card-img-placeholder {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 32px;
+}
+
+/* 추천 카드 */
+.rec-card {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    position: relative;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.rec-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+.rec-card-body {
+    padding: 12px;
+}
+.rec-card-title { font-weight: 700; font-size: 14px; color: #111827; margin-bottom: 2px; }
+.rec-card-desc  { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+.rec-card-price { font-size: 13px; font-weight: 700; color: #4f46e5; margin-bottom: 8px; }
+.rec-card-btn {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    text-align: center;
+    background: #111827;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+.rec-card-btn:hover { background: #374151; }
+
+/* 프로모션 배너 */
+.promo-banner {
+    border-radius: 12px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    color: white;
+}
+
+/* 동기화 스피너 */
+.sync-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #e5e7eb;
+    border-top-color: #6366f1;
+    border-radius: 50%;
+    animation: meta-spin 0.6s linear infinite;
+}
+@keyframes meta-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* StepMaster Journal */
+.blog-hero {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 82% 20%, rgba(37, 99, 235, 0.42), transparent 28%),
+        linear-gradient(135deg, #09090b 0%, #111827 58%, #172554 100%);
+}
+.blog-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: .14;
+    background-image: linear-gradient(rgba(255,255,255,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: linear-gradient(to right, transparent, black);
+}
+.blog-hero-inner { min-height: 360px; padding-top: 5rem; padding-bottom: 5rem; display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1; }
+.blog-eyebrow { color: #93c5fd; font-size: .75rem; font-weight: 800; letter-spacing: .22em; }
+.blog-hero-mark { color: rgba(255,255,255,.06); font-size: clamp(8rem, 18vw, 15rem); line-height: .8; font-weight: 900; letter-spacing: -.12em; user-select: none; }
+.blog-filter-nav { position: sticky; top: 64px; z-index: 10; margin: -1rem -.5rem 0; padding: 1rem .5rem .65rem; background: rgba(249,250,251,.92); backdrop-filter: blur(12px); }
+.blog-category-btn { transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease; white-space: nowrap; }
+.blog-category-btn:hover { transform: translateY(-1px); border-color: #9ca3af; }
+.blog-post-card, .blog-featured-card { transition: transform .3s ease, box-shadow .3s ease; }
+.blog-post-card:hover { transform: translateY(-5px); box-shadow: 0 18px 40px rgba(15,23,42,.1); }
+.blog-featured-card:hover { box-shadow: 0 24px 60px rgba(15,23,42,.12); }
+.blog-card-visual { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; padding: 1.5rem; color: #fff; }
+.blog-card-visual::before { content: ''; position: absolute; width: 11rem; height: 11rem; right: -3rem; top: -3rem; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; box-shadow: 0 0 0 2rem rgba(255,255,255,.05), 0 0 0 4rem rgba(255,255,255,.04); }
+.blog-card-visual span { position: relative; z-index: 1; font-size: .75rem; font-weight: 800; letter-spacing: .16em; }
+.blog-card-visual strong { font-size: 3.5rem; line-height: 1; opacity: .18; }
+.blog-read-link { margin-top: 1.25rem; color: #2563eb; font-size: .875rem; font-weight: 700; transition: color .2s ease, transform .2s ease; }
+.blog-read-link:hover { color: #1e40af; transform: translateX(3px); }
+#blog-detail-content { font-size: 1.0625rem; line-height: 2; }
+#blog-detail-content > h3 { margin: 2.75rem 0 .85rem; color: #111827; font-size: 1.45rem; font-weight: 850; letter-spacing: -.025em; line-height: 1.35; }
+#blog-detail-content > p { margin: 0 0 1.35rem; color: #374151; }
+.blog-story-figure { width: min(100%, 620px); margin: 2.25rem auto 2.75rem; }
+.blog-story-figure img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 1.25rem; background: #e5e7eb; box-shadow: 0 22px 50px rgba(15,23,42,.14); }
+.blog-story-figure figcaption { margin-top: .7rem; color: #6b7280; font-size: .8rem; text-align: center; }
+@media (max-width: 767px) {
+    .blog-hero-inner { min-height: 330px; padding-top: 4rem; padding-bottom: 4rem; }
+    .blog-hero-mark { position: absolute; right: -1rem; bottom: 2rem; }
+    .blog-filter-nav { top: 56px; }
+    .blog-story-figure { width: 100%; margin-block: 1.75rem 2.25rem; }
+}

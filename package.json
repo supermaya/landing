@@ -5,8 +5,9 @@
     "react-dom": "^19.2.0"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build"
+    "start": "python -m http.server 8080 --directory public",
+    "build": "node scripts/validate-site.js",
+    "validate": "node scripts/validate-site.js"
   },
   "devDependencies": {
     "react-scripts": "^5.0.1"
