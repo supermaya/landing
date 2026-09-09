@@ -69,9 +69,23 @@ service cloud.firestore {
       }
     }
 
+    // Meta Quest 앱이 Functions(Admin SDK)로 기록한 관리자용 VR 회원 정보
+    match /vr_members/{metaUserId} {
+      allow read: if request.auth != null
+        && request.auth.token.email == 'admin@metamotion.io';
+      allow write: if false;
+
+      match /sessions/{sessionId} {
+        allow read: if request.auth != null
+          && request.auth.token.email == 'admin@metamotion.io';
+        allow write: if false;
+      }
+    }
+
     // ── 기타 모든 문서 ────────────────────────────────────────────────────
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if request.auth != null
+        && request.auth.token.email == 'admin@metamotion.io';
     }
   }
 }

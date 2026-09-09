@@ -14,6 +14,7 @@ import * as functions from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import type { Request, Response } from 'express';
 import { fetchAllPurchases, exchangeCode, fetchMetaUser } from './metaApi';
+import { handleVrMemberSync } from './vrMember';
 
 // ── Firebase Admin 초기화 ──────────────────────────────────────────────────
 admin.initializeApp();
@@ -228,4 +229,16 @@ export const syncMetaPurchases = functions.onRequest(
          .json({ error: e.message });
     }
   }
+);
+
+// Meta Quest 앱의 User Proof를 검증하고 VR 사용 통계를 관리자용 컬렉션에 동기화합니다.
+export const syncVrMember = functions.onRequest(
+  {
+    region: 'asia-northeast3',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    maxInstances: 20,
+    secrets: [metaAppId, metaAppSecret],
+  },
+  async (req, res) => handleVrMemberSync(req, res, metaAppId.value(), metaAppSecret.value())
 );

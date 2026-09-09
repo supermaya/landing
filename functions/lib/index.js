@@ -43,11 +43,12 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.syncMetaPurchases = exports.linkMetaAccount = exports.metaCallback = exports.metaAuthUrl = void 0;
+exports.syncVrMember = exports.syncMetaPurchases = exports.linkMetaAccount = exports.metaCallback = exports.metaAuthUrl = void 0;
 const admin = __importStar(require("firebase-admin"));
 const functions = __importStar(require("firebase-functions/v2/https"));
 const params_1 = require("firebase-functions/params");
 const metaApi_1 = require("./metaApi");
+const vrMember_1 = require("./vrMember");
 // ── Firebase Admin 초기화 ──────────────────────────────────────────────────
 admin.initializeApp();
 const db = admin.firestore();
@@ -216,4 +217,12 @@ exports.syncMetaPurchases = functions.onRequest({ secrets: [metaAppId, metaAppSe
             .json({ error: e.message });
     }
 });
+// Meta Quest 앱의 User Proof를 검증하고 VR 사용 통계를 관리자용 컬렉션에 동기화합니다.
+exports.syncVrMember = functions.onRequest({
+    region: 'asia-northeast3',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    maxInstances: 20,
+    secrets: [metaAppId, metaAppSecret],
+}, async (req, res) => (0, vrMember_1.handleVrMemberSync)(req, res, metaAppId.value(), metaAppSecret.value()));
 //# sourceMappingURL=index.js.map
