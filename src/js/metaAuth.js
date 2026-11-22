@@ -21,64 +21,41 @@ import {
 // Firebase Functions base URL
 const FUNCTIONS_BASE = 'https://us-central1-vr-stepmaster.cloudfunctions.net';
 
-// ─── StepMaster 전체 SKU 목록 ─────────────────────────────────────────────────
-// Meta Developer Dashboard → Add-ons 탭의 SKU와 반드시 일치해야 함
+// ─── StepMaster 패키지 목록 (추천 카드용) ───────────────────────────────────
+// sku = Meta Developer Dashboard Add-on SKU (Quest settings.json packages.bundleSku)
+// 개별 콘텐츠 구매·보유 여부는 서버(getMyVrRecords)가 Meta에서 직접 확인한다.
 const ALL_SKUS = [
   {
-    sku: 'taekwondo_basic',
-    name: '태권도 베이직',
-    description: '기본 품새 10종',
-    price: '₩9,900',
+    sku: 'TaegekPoomsaeBundlePackage',
+    name: 'WT 일반품새 패키지',
+    description: '태극 1~8장 (태극 1장 무료)',
+    price: '',
     imageUrl: '',
     promoTag: null,
   },
   {
-    sku: 'taekwondo_poomsae',
-    name: '태권도 품새 풀팩',
-    description: 'WT 공인 품새 전체',
-    price: '₩19,900',
-    imageUrl: '',
-    promoTag: 'BEST',
-  },
-  {
-    sku: 'yoga_beginner',
-    name: '요가 입문',
-    description: '초급 루틴 20종',
-    price: '₩7,900',
+    sku: 'TaichiFormBundle',
+    name: '태극권 패키지',
+    description: '태극권 8식·16식·24식 (태극기공 18식 무료)',
+    price: '',
     imageUrl: '',
     promoTag: null,
   },
   {
-    sku: 'yoga_advanced',
-    name: '요가 어드밴스드',
-    description: '중·고급 루틴 30종',
-    price: '₩14,900',
+    sku: 'Yoga_Sequences_Bundle',
+    name: '요가 패키지',
+    description: '자세·골반·허리·다이어트 루틴 9종',
+    price: '',
     imageUrl: '',
     promoTag: null,
   },
   {
-    sku: 'dance_kpop',
-    name: 'K-POP 댄스',
-    description: '인기 안무 15종',
-    price: '₩12,900',
+    sku: 'DanceBundlePackage',
+    name: '스트리트 댄스 패키지',
+    description: '뉴 잭 스윙·하우스·힙합·스트리트 풋워크·힙합 그루브',
+    price: '',
     imageUrl: '',
     promoTag: 'NEW',
-  },
-  {
-    sku: 'health_full',
-    name: '헬스 풀팩',
-    description: '홈트 루틴 전체',
-    price: '₩16,900',
-    imageUrl: '',
-    promoTag: null,
-  },
-  {
-    sku: 'taichi_basic',
-    name: '태극권 입문',
-    description: '24식 태극권',
-    price: '₩8,900',
-    imageUrl: '',
-    promoTag: null,
   },
 ];
 
@@ -268,6 +245,26 @@ async function getMetaPurchases() {
 }
 
 /**
+ * 4-1. getVrRecords({ refresh })
+ * 서버(getMyVrRecords)에서 구매 콘텐츠, 콘텐츠별 연습 횟수, Contest 기록, 마지막 활동을 가져온다.
+ * refresh=true 이면 Meta 구매 확인을 다시 한다 (서버에서 1분에 한 번으로 제한).
+ * @returns {Promise<object>} { linked, played, lastActivityAtMs, lastContent, totals, purchases, packages }
+ */
+async function getVrRecords({ refresh = false } = {}) {
+  const idToken = await getIdToken();
+  const res = await fetch(`${FUNCTIONS_BASE}/getMyVrRecords${refresh ? '?refresh=1' : ''}`, {
+    headers: { Authorization: `Bearer ${idToken}` },
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    let message = `VR 기록 조회 실패 (${res.status})`;
+    try { message = (await res.json()).error || message; } catch (_) { /* 본문 없음 */ }
+    throw new Error(message);
+  }
+  return res.json();
+}
+
+/**
  * 5. getRecommendations(purchases)
  * 보유하지 않은 아이템을 추천 목록으로 반환한다.
  * @param {Array} purchases - 보유 아이템 배열 (getMetaPurchases 반환값)
@@ -304,6 +301,7 @@ export {
   linkMetaAccount,
   syncMetaPurchases,
   getMetaPurchases,
+  getVrRecords,
   getRecommendations,
   isMetaLinked,
   ALL_SKUS,
@@ -315,6 +313,7 @@ window.MetaAuth = {
   link: linkMetaAccount,
   sync: syncMetaPurchases,
   getPurchases: getMetaPurchases,
+  getVrRecords,
   getRecommendations,
   isLinked: isMetaLinked,
   ALL_SKUS,

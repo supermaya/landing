@@ -352,9 +352,9 @@
                         <div class="flex-shrink-0 w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white text-xl font-bold">M</div>
                         <div class="flex-1">
                             <h3 class="text-lg font-bold text-gray-800 mb-1">Meta Quest 계정 연동</h3>
-                            <p class="text-sm text-gray-600 mb-4">연동하면 구매한 VR 콘텐츠를 여기서 바로 확인할 수 있습니다</p>
+                            <p class="text-sm text-gray-600 mb-4">연동하면 구매한 VR 콘텐츠와 연습·Contest 기록, 마지막 활동을 여기서 확인할 수 있습니다</p>
                             <button id="btn-meta-link"
-                                    onclick="window.MetaAuth?.init().catch(e => alert(e.message))"
+                                    onclick="window.MetaAuth?.init().then(() => window.initUserInfoMeta?.()).catch(e => alert(e.message))"
                                     class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
@@ -369,38 +369,70 @@
                 <!-- 섹션 B: 로그인 사용자의 구매 콘텐츠                     -->
                 <!-- ─────────────────────────────────────────────────────── -->
                 <div id="meta-purchases-section" class="hidden mt-6">
-                    <div class="bg-white rounded-2xl shadow-xl p-8">
-                        <div class="flex items-center justify-between mb-6">
+                    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+                        <div class="flex items-start justify-between gap-4 mb-6">
                             <div>
-                                <h3 class="text-xl font-bold text-primary-dark">구매한 콘텐츠</h3>
-                                <p class="mt-1 text-sm text-gray-500">현재 로그인한 계정에 등록된 Meta Quest 구매 내역입니다.</p>
+                                <h3 class="text-xl font-bold text-primary-dark">내 VR 기록</h3>
+                                <p class="mt-1 text-sm text-gray-500">Meta Quest StepMaster 앱의 구매 콘텐츠, 연습·Contest 기록입니다.</p>
                             </div>
                             <button id="btn-sync-purchases"
                                     onclick="handleSyncPurchases()"
-                                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                                    class="flex-shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                                 <span id="sync-icon">↻</span>
                                 새로고침
                             </button>
                         </div>
 
-                        <!-- 구매 아이템 그리드 -->
-                        <div id="purchases-grid" class="hidden grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
-
-                        <!-- 빈 상태 -->
-                        <div id="purchases-empty" class="hidden text-center py-12">
-                            <div class="text-5xl mb-4">📦</div>
-                            <p class="text-gray-600 font-semibold mb-1">아직 구매한 콘텐츠가 없습니다</p>
-                            <p class="text-gray-400 text-sm mb-4">Meta Quest 스토어에서 StepMaster 콘텐츠를 구매해보세요</p>
-                            <a href="https://www.meta.com/experiences/" target="_blank" rel="noopener"
-                               class="inline-block px-5 py-2 bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold rounded-lg transition">
-                                Meta Quest 스토어 바로가기 →
-                            </a>
+                        <!-- 로딩 -->
+                        <div id="vr-records-loading" class="text-center py-8">
+                            <div class="sync-spinner mx-auto mb-3"></div>
+                            <p class="text-gray-500 text-sm">기록을 불러오는 중...</p>
                         </div>
 
-                        <!-- 로딩 상태 -->
-                        <div id="purchases-loading" class="text-center py-8">
-                            <div class="sync-spinner mx-auto mb-3"></div>
-                            <p class="text-gray-500 text-sm">구매 내역을 불러오는 중...</p>
+                        <!-- 안내 (미연동 / 기록 없음 / 오류) -->
+                        <div id="vr-records-notice" class="hidden text-center py-10">
+                            <div id="vr-records-notice-icon" class="text-5xl mb-4">🥽</div>
+                            <p id="vr-records-notice-title" class="text-gray-700 font-semibold mb-1"></p>
+                            <p id="vr-records-notice-body" class="text-gray-500 text-sm"></p>
+                        </div>
+
+                        <div id="vr-records-body" class="hidden">
+                            <!-- 요약 -->
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                                <div class="rounded-xl bg-gray-50 p-4">
+                                    <p class="text-xs text-gray-500 mb-1">마지막 활동</p>
+                                    <p id="vr-last-activity" class="font-bold text-primary-dark">-</p>
+                                    <p id="vr-last-activity-sub" class="text-xs text-gray-400 mt-0.5"></p>
+                                </div>
+                                <div class="rounded-xl bg-gray-50 p-4">
+                                    <p class="text-xs text-gray-500 mb-1">마지막 콘텐츠</p>
+                                    <p id="vr-last-content" class="font-bold text-primary-dark truncate">-</p>
+                                    <p id="vr-last-content-sub" class="text-xs text-gray-400 mt-0.5 truncate"></p>
+                                </div>
+                                <div class="rounded-xl bg-gray-50 p-4">
+                                    <p class="text-xs text-gray-500 mb-1">전체 연습</p>
+                                    <p id="vr-total-practice" class="font-bold text-primary-dark">0회</p>
+                                </div>
+                                <div class="rounded-xl bg-gray-50 p-4">
+                                    <p class="text-xs text-gray-500 mb-1">Contest</p>
+                                    <p id="vr-total-contest" class="font-bold text-primary-dark">0회</p>
+                                </div>
+                            </div>
+
+                            <!-- 구매한 콘텐츠 -->
+                            <div class="mb-6">
+                                <div class="flex items-baseline justify-between mb-3">
+                                    <h4 class="font-bold text-primary-dark">구매한 콘텐츠</h4>
+                                    <p id="vr-purchase-status" class="text-xs text-gray-400"></p>
+                                </div>
+                                <div id="vr-purchases" class="flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <!-- 콘텐츠별 기록 -->
+                            <div>
+                                <h4 class="font-bold text-primary-dark mb-3">콘텐츠별 기록</h4>
+                                <div id="vr-packages" class="space-y-3"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -3385,43 +3417,161 @@
                 .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
         }
 
-        // ── renderPurchases() ──────────────────────────────────────────
-        window.renderPurchases = async function() {
-            const grid    = document.getElementById('purchases-grid');
-            const empty   = document.getElementById('purchases-empty');
-            const loading = document.getElementById('purchases-loading');
-            if (!grid) return;
+        // ── VR 기록 (getMyVrRecords) ───────────────────────────────────
+        const VR_EL = (id) => document.getElementById(id);
+        const vrName = (n) => (n && (n.ko || n.en)) || '';
 
-            // 로딩 표시
-            loading?.classList.remove('hidden');
-            grid.classList.add('hidden');
-            empty?.classList.add('hidden');
+        function vrDateTime(ms) {
+            if (!ms) return '-';
+            const d = new Date(ms);
+            if (Number.isNaN(d.getTime())) return '-';
+            return d.toLocaleString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+        function vrDate(ms) {
+            if (!ms) return '-';
+            const d = new Date(ms);
+            return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        }
+        function vrAgo(ms) {
+            if (!ms) return '';
+            const diff = Date.now() - ms;
+            const min = Math.floor(diff / 60000);
+            if (min < 1) return '방금 전';
+            if (min < 60) return `${min}분 전`;
+            const hour = Math.floor(min / 60);
+            if (hour < 24) return `${hour}시간 전`;
+            const day = Math.floor(hour / 24);
+            if (day < 30) return `${day}일 전`;
+            return '';
+        }
 
-            const purchases = await window.MetaAuth?.getPurchases() ?? [];
+        function vrShowNotice(icon, title, body) {
+            VR_EL('vr-records-loading')?.classList.add('hidden');
+            VR_EL('vr-records-body')?.classList.add('hidden');
+            VR_EL('vr-records-notice')?.classList.remove('hidden');
+            VR_EL('vr-records-notice-icon').textContent = icon;
+            VR_EL('vr-records-notice-title').textContent = title;
+            VR_EL('vr-records-notice-body').textContent = body;
+        }
 
-            loading?.classList.add('hidden');
+        function vrPurchaseChips(data) {
+            const chips = [];
+            for (const pkg of data.packages) {
+                if (pkg.packageOwned) {
+                    chips.push(`<span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold">📦 ${escapePurchaseText(vrName(pkg.name))} 패키지</span>`);
+                    continue;
+                }
+                for (const c of pkg.contents) {
+                    if (c.owned && !c.free) {
+                        chips.push(`<span class="inline-flex items-center px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 text-sm">${escapePurchaseText(vrName(c.name))}</span>`);
+                    }
+                }
+            }
+            return chips;
+        }
 
-            if (purchases.length === 0) {
-                empty?.classList.remove('hidden');
-                return;
+        function vrContentRow(c) {
+            const ownedBadge = c.free
+                ? '<span class="ml-2 inline-block whitespace-nowrap text-[11px] px-2 py-0.5 rounded-full bg-green-50 text-green-700">무료</span>'
+                : c.owned === true
+                    ? '<span class="ml-2 inline-block whitespace-nowrap text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">보유</span>'
+                    : c.owned === false
+                        ? '<span class="ml-2 inline-block whitespace-nowrap text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">미보유</span>'
+                        : '';
+            const practice = `<span class="whitespace-nowrap">연습 <strong class="text-primary-dark">${c.practiceCount}</strong>회</span>`;
+            const contest = c.contest
+                ? `<span class="whitespace-nowrap">Contest <strong class="text-primary-dark">${c.contest.count}</strong>회</span>` +
+                  (c.contest.bestScore ? `<span class="whitespace-nowrap">최고 <strong class="text-primary-dark">${c.contest.bestScore}</strong>점</span>` : '')
+                : '';
+            const recent = c.contest && c.contest.recent.length
+                ? `<p class="mt-1 text-xs text-gray-400">최근 점수: ${c.contest.recent.map((r) => `<span title="${escapePurchaseText(vrDateTime(r.atMs))}">${r.score}</span>`).join(' · ')}</p>`
+                : '';
+            const last = c.lastPlayedAtMs ? `<p class="mt-1 text-xs text-gray-400">마지막 플레이 ${escapePurchaseText(vrDate(c.lastPlayedAtMs))}</p>` : '';
+            const dim = (c.practiceCount === 0 && !(c.contest && c.contest.count)) ? ' opacity-60' : '';
+            return `
+                <li class="py-3 flex flex-col md:flex-row md:items-start md:justify-between gap-1${dim}">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-gray-800">${escapePurchaseText(vrName(c.name))}${ownedBadge}</p>
+                        ${recent}${last}
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500 md:justify-end">${practice}${contest}</div>
+                </li>`;
+        }
+
+        function vrPackageBlock(pkg) {
+            const practiced = pkg.contents.reduce((n, c) => n + c.practiceCount, 0);
+            const contests = pkg.contents.reduce((n, c) => n + (c.contest ? c.contest.count : 0), 0);
+            const open = practiced + contests > 0 ? ' open' : '';
+            return `
+                <details class="rounded-xl border border-gray-100 px-4"${open}>
+                    <summary class="py-3 cursor-pointer flex items-center justify-between gap-3 font-semibold text-primary-dark">
+                        <span>${escapePurchaseText(vrName(pkg.name))}</span>
+                        <span class="text-xs font-normal text-gray-400">연습 ${practiced}회${contests ? ` · Contest ${contests}회` : ''}</span>
+                    </summary>
+                    <ul class="divide-y divide-gray-100 pb-1">${pkg.contents.map(vrContentRow).join('')}</ul>
+                </details>`;
+        }
+
+        // ── renderVrRecords() — 서버 응답을 화면에 반영, 보유 패키지 목록을 돌려준다 ──
+        window.renderVrRecords = async function({ refresh = false } = {}) {
+            if (!VR_EL('vr-records-body')) return [];
+            VR_EL('vr-records-loading')?.classList.remove('hidden');
+            VR_EL('vr-records-notice')?.classList.add('hidden');
+            VR_EL('vr-records-body')?.classList.add('hidden');
+
+            let data;
+            try {
+                data = await window.MetaAuth.getVrRecords({ refresh });
+            } catch (error) {
+                console.error('[VR 기록] 조회 실패:', error);
+                vrShowNotice('⚠️', '기록을 불러오지 못했습니다', '잠시 후 새로고침을 눌러 다시 시도해 주세요.');
+                return null;
             }
 
-            grid.innerHTML = purchases.map(p => `
-                <div class="purchase-card">
-                    <div class="purchase-card-img">${escapePurchaseText(p.name?.charAt(0) || '🎮')}</div>
-                    <div class="purchase-card-body">
-                        <p class="purchase-card-title">${escapePurchaseText(p.name || p.sku || '구매 콘텐츠')}</p>
-                        <p class="mt-1 text-xs text-gray-400">${escapePurchaseText(p.sku || '')}</p>
-                        <p class="purchase-card-date">구매일 ${formatDate(p.grantTime)}</p>
-                        ${p.expirationTime ? `<p class="purchase-card-date">만료일 ${formatDate(p.expirationTime)}</p>` : ''}
-                        <span class="badge-owned">보유중</span>
-                    </div>
-                </div>
-            `).join('');
-            grid.classList.remove('hidden');
+            if (!data.linked) {
+                vrShowNotice('🔗', 'Meta Quest 계정을 연동해 주세요', '위의 [Meta Quest 연동하기]로 연동하면 VR 기록이 표시됩니다.');
+                return null;
+            }
+            if (!data.played) {
+                vrShowNotice('🥽', '아직 VR 기록이 없습니다', 'Meta Quest에서 StepMaster를 실행하면 구매·연습·Contest 기록이 이곳에 표시됩니다. (앱 1.1.66 이상)');
+                return null;
+            }
 
-            return purchases;
+            // 요약
+            VR_EL('vr-last-activity').textContent = vrDate(data.lastActivityAtMs);
+            VR_EL('vr-last-activity-sub').textContent = vrAgo(data.lastActivityAtMs) || vrDateTime(data.lastActivityAtMs).split(' ').slice(-2).join(' ');
+            VR_EL('vr-last-content').textContent = data.lastContent ? vrName(data.lastContent.name) : '-';
+            VR_EL('vr-last-content-sub').textContent = data.lastContent ? `${vrName(data.lastContent.packageName)} · ${vrDate(data.lastContent.atMs)}` : '';
+            VR_EL('vr-total-practice').textContent = `${data.totals.practiceCount.toLocaleString('ko-KR')}회`;
+            VR_EL('vr-total-contest').textContent = `${data.totals.contestCount.toLocaleString('ko-KR')}회`;
+
+            // 구매
+            const status = VR_EL('vr-purchase-status');
+            const purchases = VR_EL('vr-purchases');
+            if (data.purchases.status === 'ok' || data.purchases.status === 'cached') {
+                const chips = vrPurchaseChips(data);
+                purchases.innerHTML = chips.length ? chips.join('') : '<p class="text-sm text-gray-500">구매한 유료 콘텐츠가 없습니다.</p>';
+                status.textContent = data.purchases.checkedAtMs ? `Meta 확인 ${vrDateTime(data.purchases.checkedAtMs)}` : '';
+            } else if (data.purchases.status === 'needs-app-launch') {
+                purchases.innerHTML = '<p class="text-sm text-gray-500">Meta Quest에서 StepMaster를 한 번 실행하면 구매 내역이 표시됩니다.</p>';
+                status.textContent = '';
+            } else {
+                purchases.innerHTML = '<p class="text-sm text-gray-500">구매 내역을 확인하지 못했습니다. 잠시 후 새로고침해 주세요.</p>';
+                status.textContent = '';
+            }
+
+            // 콘텐츠별
+            VR_EL('vr-packages').innerHTML = data.packages.map(vrPackageBlock).join('');
+
+            VR_EL('vr-records-loading')?.classList.add('hidden');
+            VR_EL('vr-records-body')?.classList.remove('hidden');
+
+            const known = data.purchases.status === 'ok' || data.purchases.status === 'cached';
+            return known ? data.packages.filter((p) => p.packageOwned).map((p) => ({ sku: p.bundleSku })) : null;
         };
+
+        // 이전 이름 호환
+        window.renderPurchases = () => window.renderVrRecords();
 
         // ── renderRecommendations(purchases) ──────────────────────────
         window.renderRecommendations = function(purchases) {
@@ -3451,7 +3601,7 @@
                     <div class="rec-card-body">
                         <p class="rec-card-title">${item.name}</p>
                         <p class="rec-card-desc">${item.description}</p>
-                        <p class="rec-card-price">${item.price}</p>
+                        ${item.price ? `<p class="rec-card-price">${item.price}</p>` : ''}
                         <a href="https://www.meta.com/experiences/" target="_blank" rel="noopener" class="rec-card-btn">
                             Meta Quest에서 구매
                         </a>
@@ -3471,19 +3621,17 @@
             purchasesSec?.classList.remove('hidden');
             document.getElementById('btn-sync-purchases')?.classList.toggle('hidden', !linked);
 
-            // Meta 연동 플래그와 관계없이 현재 Firebase/Google 로그인 UID에 저장된
-            // 구매 내역을 표시한다. 기존 구매 데이터도 즉시 확인할 수 있다.
-            const purchases = await window.renderPurchases();
-            window.renderRecommendations(purchases ?? []);
+            // 구매·연습·Contest·마지막 활동은 서버(getMyVrRecords)가 Meta 구매 확인과 함께 돌려준다.
+            const ownedPackages = await window.renderVrRecords();
+            window.renderRecommendations(ownedPackages ?? []);
         };
 
         // ── handleSyncPurchases() — 새로고침 버튼 ────────────────────
         window.handleSyncPurchases = async function() {
             const icon = document.getElementById('sync-icon');
             if (icon) icon.innerHTML = '<span class="sync-spinner inline-block align-middle"></span>';
-            await window.MetaAuth?.sync();
-            const purchases = await window.renderPurchases();
-            window.renderRecommendations(purchases ?? []);
+            const ownedPackages = await window.renderVrRecords({ refresh: true });
+            window.renderRecommendations(ownedPackages ?? []);
             if (icon) icon.textContent = '↻';
         };
 

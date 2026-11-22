@@ -33,6 +33,8 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.verifyProof = verifyProof;
+exports.getOrgScopedId = getOrgScopedId;
 exports.handleVrMemberSync = handleVrMemberSync;
 const admin = __importStar(require("firebase-admin"));
 const NONCE_VALIDATION_URL = 'https://graph.oculus.com/user_nonce_validate';

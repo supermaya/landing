@@ -14,7 +14,8 @@ import * as functions from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import type { Request, Response } from 'express';
 import { fetchAllPurchases, fetchMetaUser } from './metaApi';
-import { handleVrMemberSync } from './vrMember';
+import { handleVrMemberSync, verifyProof, getOrgScopedId } from './vrMember';
+import { handleVrProgressSync, handleMyVrRecords, type VrDeps, type Db } from './vrProgress';
 
 // ── Firebase Admin 초기화 ──────────────────────────────────────────────────
 admin.initializeApp();
@@ -292,4 +293,55 @@ export const syncVrMember = functions.onRequest(
     secrets: [metaAppId, metaAppSecret],
   },
   async (req, res) => handleVrMemberSync(req, res, metaAppId.value(), metaAppSecret.value())
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6. syncVrProgress / getMyVrRecords — Quest 플레이 기록 저장 + My Page 조회
+// ─────────────────────────────────────────────────────────────────────────────
+const firestoreDb: Db = {
+  doc: (path) => db.doc(path) as any,
+  listDocs: async (collectionPath) => (await db.collection(collectionPath).get()).docs as any,
+  runTransaction: (fn) => db.runTransaction((tx) => fn(tx as any)),
+};
+
+async function verifySkuEntitlement(appScopedId: string, sku: string): Promise<boolean> {
+  const form = new URLSearchParams({
+    access_token: `OC|${metaAppId.value()}|${metaAppSecret.value()}`,
+    user_id: appScopedId,
+    sku,
+  });
+  const response = await fetch(`https://graph.oculus.com/${metaAppId.value()}/verify_entitlement`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`meta-entitlement-http-${response.status}`);
+  const result = await response.json() as { success?: boolean };
+  return result.success === true;
+}
+
+function vrDeps(): VrDeps {
+  return {
+    db: firestoreDb,
+    now: () => Date.now(),
+    timestamp: (ms) => admin.firestore.Timestamp.fromMillis(ms),
+    verifyProof: (appScopedId, nonce) => verifyProof(appScopedId, nonce, metaAppId.value(), metaAppSecret.value()),
+    getOrgScopedId: (appScopedId) => getOrgScopedId(appScopedId, metaAppId.value(), metaAppSecret.value()),
+    verifyEntitlement: verifySkuEntitlement,
+    verifyIdToken: async (idToken) => (await admin.auth().verifyIdToken(idToken)).uid,
+    log: (event) => console.log(JSON.stringify(event)),
+  };
+}
+
+// Quest 앱 → 연습 완료 / Contest 점수 / 앱 시작 기록 (Meta User Proof 검증, 모든 Quest 사용자)
+export const syncVrProgress = functions.onRequest(
+  { region: 'us-central1', memory: '256MiB', timeoutSeconds: 30, maxInstances: 20, secrets: [metaAppId, metaAppSecret] },
+  async (req, res) => handleVrProgressSync(req, res, vrDeps())
+);
+
+// 홈페이지 My Page → 로그인 회원 본인의 구매·연습·Contest·마지막 활동
+export const getMyVrRecords = functions.onRequest(
+  { region: 'us-central1', memory: '256MiB', timeoutSeconds: 30, maxInstances: 10, secrets: [metaAppId, metaAppSecret] },
+  async (req, res) => handleMyVrRecords(req, res, vrDeps())
 );

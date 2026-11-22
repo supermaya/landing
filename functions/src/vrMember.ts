@@ -96,7 +96,7 @@ function sanitizeProfile(body: JsonRecord) {
   };
 }
 
-async function verifyProof(metaUserId: string, nonce: string, appId: string, appSecret: string): Promise<boolean> {
+export async function verifyProof(metaUserId: string, nonce: string, appId: string, appSecret: string): Promise<boolean> {
   const form = new URLSearchParams({
     access_token: `OC|${appId}|${appSecret}`,
     nonce,
@@ -113,7 +113,7 @@ async function verifyProof(metaUserId: string, nonce: string, appId: string, app
   return result.is_valid === true;
 }
 
-async function getOrgScopedId(metaUserId: string, appId: string, appSecret: string): Promise<string> {
+export async function getOrgScopedId(metaUserId: string, appId: string, appSecret: string): Promise<string> {
   const url = new URL(`https://graph.oculus.com/${encodeURIComponent(metaUserId)}`);
   url.searchParams.set('access_token', `OC|${appId}|${appSecret}`);
   url.searchParams.set('fields', 'org_scoped_id');
