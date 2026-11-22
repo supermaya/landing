@@ -57,6 +57,29 @@
         window.firebaseAuth = auth;
         window.firebaseDB = db;
         window.firebaseStorage = storage;
+        window.isStepMasterAdmin = false;
+        window.stepMasterAdminDeniedMessage = '';
+        window.verifyStepMasterAdmin = async (user, forceRefresh = false) => {
+            if (!user) {
+                window.isStepMasterAdmin = false;
+                return false;
+            }
+            try {
+                const token = await user.getIdTokenResult(forceRefresh);
+                const email = typeof token.claims?.email === 'string' ? token.claims.email.toLowerCase() : '';
+                // 일반 관리자 화면은 기존 관리자 계정과 전용 관리자 claim을 허용한다.
+                // 이메일 인증이 필요한 고위험 에셋 배포 기능은
+                // components/admin-asset-releases.js와 Callable Functions에서 별도로 검증한다.
+                const allowed = token.claims?.assetReleaseAdmin === true
+                    || email === 'admin@metamotion.io';
+                if (auth.currentUser?.uid === user.uid) window.isStepMasterAdmin = allowed;
+                return allowed;
+            } catch (error) {
+                console.error('[Admin Auth] ID token 관리자 검증 실패', error);
+                if (auth.currentUser?.uid === user.uid) window.isStepMasterAdmin = false;
+                return false;
+            }
+        };
     </script>
 
     <style>
@@ -204,14 +227,16 @@
             <form id="admin-login-form" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium mb-1.5">이메일</label>
-                    <input type="email" id="admin-email" required class="admin-input" placeholder="admin@example.com">
+                    <input type="email" id="admin-email" required autocomplete="username" class="admin-input" placeholder="admin@example.com">
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1.5">비밀번호</label>
-                    <input type="password" id="admin-password" required class="admin-input" placeholder="••••••••">
+                    <input type="password" id="admin-password" required autocomplete="current-password" class="admin-input" placeholder="••••••••">
                 </div>
-                <button type="submit" class="admin-btn admin-btn-primary w-full justify-center">로그인</button>
-                <div id="login-error" class="hidden text-sm text-red-600 text-center"></div>
+                <button id="admin-login-btn" type="submit" class="admin-btn admin-btn-primary w-full justify-center">로그인</button>
+                <button id="admin-password-reset-btn" type="button" class="w-full text-sm font-medium text-gray-600 underline underline-offset-4 hover:text-gray-900">비밀번호 재설정 이메일 보내기</button>
+                <div id="login-message" class="hidden text-sm text-green-700 text-center" role="status" aria-live="polite"></div>
+                <div id="login-error" class="hidden text-sm text-red-600 text-center" role="alert" aria-live="assertive"></div>
             </form>
         </div>
     </div>
@@ -236,6 +261,7 @@
                     <li><button data-page="email-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap active">무료 체험 신청</button></li>
                     <li><button data-page="users-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">회원 관리</button></li>
                     <li><button data-page="vr-members-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">VR 회원 정보</button></li>
+                    <li id="asset-release-nav-item" class="hidden"><button data-page="asset-releases-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">에셋 및 배포</button></li>
                     <li><button data-page="video-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">영상 관리</button></li>
                     <li><button data-page="cards-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">VR 레슨 카드</button></li>
                     <li><button data-page="page-cards-section" class="nav-link block px-4 py-3 text-sm font-medium text-white/70 hover:text-white transition-colors whitespace-nowrap">페이지별 콘텐츠 카드</button></li>
@@ -311,23 +337,35 @@
                 <div id="user-list" class="overflow-x-auto">
                     <p class="text-gray-500">검색 버튼을 클릭하거나 전체보기를 선택하세요.</p>
                 </div>
+
+                <!-- 선택 회원 구매내역 -->
+                <div id="user-purchase-panel" class="hidden mt-6 rounded-lg border bg-gray-50 p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-semibold">구매한 콘텐츠</h3>
+                            <p id="user-purchase-owner" class="mt-1 text-sm text-muted-foreground"></p>
+                        </div>
+                        <button id="close-user-purchases-btn" type="button" class="admin-btn admin-btn-secondary">닫기</button>
+                    </div>
+                    <div id="user-purchase-list"><p class="text-sm text-muted-foreground">구매내역을 불러오는 중...</p></div>
+                </div>
             </div>
 
             <!-- Meta Quest VR 회원 -->
             <div id="vr-members-section" class="page-section admin-card">
                 <div class="flex flex-wrap justify-between items-start gap-3 mb-5">
-                    <div><h2 class="text-base font-semibold tracking-tight">Meta Quest VR 회원</h2><p class="mt-1 text-sm text-muted-foreground">검증된 Quest 앱 사용자와 플레이·구매 정보를 조회합니다.</p></div>
+                    <div><h2 class="text-base font-semibold tracking-tight">Meta Quest VR 회원</h2><p class="mt-1 text-sm text-muted-foreground">User Proof로 검증된 Quest 사용자와 플레이 정보, 앱이 보고한 구매 스냅샷을 조회합니다.</p></div>
                     <button id="refresh-vr-members-btn" class="admin-btn admin-btn-primary">새로고침</button>
                 </div>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
                     <div class="rounded-lg border p-4"><p class="text-xs text-muted-foreground">전체 회원</p><p id="vr-members-total" class="mt-1 text-2xl font-bold">-</p></div>
                     <div class="rounded-lg border p-4"><p class="text-xs text-muted-foreground">최근 30일 활동</p><p id="vr-members-active" class="mt-1 text-2xl font-bold">-</p></div>
                     <div class="rounded-lg border p-4"><p class="text-xs text-muted-foreground">누적 세션</p><p id="vr-members-sessions" class="mt-1 text-2xl font-bold">-</p></div>
-                    <div class="rounded-lg border p-4"><p class="text-xs text-muted-foreground">구매 회원</p><p id="vr-members-purchasers" class="mt-1 text-2xl font-bold">-</p></div>
+                    <div class="rounded-lg border p-4"><p class="text-xs text-muted-foreground">구매 보고 회원</p><p id="vr-members-purchasers" class="mt-1 text-2xl font-bold">-</p></div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-5">
-                    <input id="vr-member-search-input" class="admin-input md:col-span-6" placeholder="Meta 사용자 ID 또는 닉네임 검색">
-                    <select id="vr-member-status-filter" class="admin-input md:col-span-3"><option value="all">모든 상태</option><option value="active">활동 회원</option><option value="inactive">미접속 회원</option><option value="purchaser">구매 회원</option></select>
+                    <input id="vr-member-search-input" class="admin-input md:col-span-6" placeholder="이메일, Meta 사용자 ID 또는 닉네임 검색">
+                    <select id="vr-member-status-filter" class="admin-input md:col-span-3"><option value="all">모든 상태</option><option value="active">활동 회원</option><option value="inactive">미접속 회원</option><option value="purchaser">구매 보고 회원</option></select>
                     <select id="vr-member-sort-select" class="admin-input md:col-span-3"><option value="lastSeenDesc">최근 접속순</option><option value="firstSeenDesc">최근 등록순</option><option value="sessionsDesc">세션 많은 순</option><option value="nameAsc">닉네임순</option></select>
                 </div>
                 <div id="vr-member-list" class="rounded-lg border"><p class="py-10 text-center text-sm text-muted-foreground">탭을 선택하면 회원 정보를 불러옵니다.</p></div>
@@ -339,6 +377,130 @@
                     <div id="vr-member-detail-content"></div>
                 </div>
             </div>
+
+            <!-- AssetBundle metadata, build and release management -->
+            <section id="asset-releases-section" class="page-section admin-card" data-functions-region="us-central1" aria-labelledby="asset-releases-title">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+                    <div>
+                        <h2 id="asset-releases-title" class="text-base font-semibold tracking-tight">에셋 및 배포</h2>
+                        <p class="mt-1 text-sm text-muted-foreground">settings와 catalog를 검증해 저장하고, Windows 빌드 runner에 준비 작업을 요청한 뒤 생성 결과를 확인하여 Meta 업로드를 승인합니다.</p>
+                    </div>
+                    <button id="asset-refresh-btn" type="button" class="admin-btn admin-btn-primary">상태 새로고침</button>
+                </div>
+
+                <div id="asset-release-message" class="hidden mb-5 rounded-md border px-4 py-3 text-sm" role="status" aria-live="polite"></div>
+
+                <div class="mb-5 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    이 화면은 완성된 AssetBundle 파일을 브라우저로 업로드하지 않습니다. catalog의 Unity <code class="font-mono">sourcePath</code>는 파일 업로드 항목이 아니라 <strong>Unity 프로젝트 내부 경로</strong>입니다. Windows runner가 해당 Unity 소스로 번들을 빌드한 뒤 config와 manifest를 자동 생성합니다.
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 mb-6">
+                    <article class="rounded-lg border p-4">
+                        <p class="text-xs text-muted-foreground">Runner</p>
+                        <p id="asset-runner-status" class="mt-1 font-semibold">확인 전</p>
+                        <p id="asset-runner-detail" class="mt-1 text-xs text-muted-foreground">-</p>
+                    </article>
+                    <article class="rounded-lg border p-4">
+                        <p class="text-xs text-muted-foreground">편집 초안</p>
+                        <p id="asset-draft-status" class="mt-1 font-semibold">없음</p>
+                        <p id="asset-draft-detail" class="mt-1 text-xs text-muted-foreground">-</p>
+                    </article>
+                    <article class="rounded-lg border p-4">
+                        <p class="text-xs text-muted-foreground">현재 작업</p>
+                        <p id="asset-job-status" class="mt-1 font-semibold">없음</p>
+                        <p id="asset-job-detail" class="mt-1 text-xs text-muted-foreground">-</p>
+                    </article>
+                    <article class="rounded-lg border p-4">
+                        <p class="text-xs text-muted-foreground">게시된 generation</p>
+                        <p id="asset-release-generation" class="mt-1 break-all font-semibold">없음</p>
+                        <p id="asset-release-detail" class="mt-1 text-xs text-muted-foreground">-</p>
+                    </article>
+                </div>
+
+                <div class="mb-6 rounded-lg border p-4">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="min-w-56 flex-1 text-sm font-medium">Generation
+                            <input id="asset-generation-input" class="admin-input mt-1 font-mono" maxlength="64" autocomplete="off" spellcheck="false" placeholder="예: 20261013.1">
+                        </label>
+                        <label class="w-40 text-sm font-medium">채널
+                            <select id="asset-channel-select" class="admin-input mt-1" disabled>
+                                <option value="alpha">alpha</option>
+                            </select>
+                        </label>
+                        <button id="asset-sync-source-btn" type="button" class="admin-btn admin-btn-secondary">Runner 원본 동기화</button>
+                        <button id="asset-reload-draft-btn" type="button" class="admin-btn admin-btn-secondary">서버 초안 다시 불러오기</button>
+                        <button id="asset-save-draft-btn" type="button" class="admin-btn admin-btn-secondary">초안 저장</button>
+                        <button id="asset-queue-btn" type="button" class="admin-btn admin-btn-primary">검증·빌드 준비</button>
+                    </div>
+                    <label class="mt-3 block text-sm font-medium">변경 메모
+                        <input id="asset-draft-note" class="admin-input mt-1" maxlength="500" autocomplete="off" placeholder="이번 에셋 변경 내용을 기록하세요.">
+                    </label>
+                    <div class="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+                        <label class="flex items-start gap-2 text-sm font-medium text-red-900"><input id="asset-prune-staging-check" type="checkbox" class="mt-1"><span>스테이징 예상 밖 파일 삭제 <span class="font-normal">(최초 legacy App/assets 정리에만 사용)</span></span></label>
+                        <div id="asset-prune-confirmation-panel" class="mt-3 hidden">
+                            <p class="text-xs text-red-800">고위험 작업입니다. runner가 staging에서 manifest 대상이 아닌 파일을 삭제합니다. 예상 밖 파일 목록을 먼저 확인하세요.</p>
+                            <label class="mt-2 block text-sm font-medium text-red-900">확인 문구 <code class="font-mono">PRUNE &lt;generation&gt;</code>
+                                <input id="asset-prune-confirmation" class="admin-input mt-1 font-mono" autocomplete="off" spellcheck="false" placeholder="예: PRUNE 20261013.1">
+                            </label>
+                        </div>
+                    </div>
+                    <p id="asset-prepare-guidance" class="mt-3 text-xs text-muted-foreground">준비 단계는 업로드하지 않습니다. Runner가 config와 manifest를 생성하고 해시를 반환합니다. 승인 후 Meta 업로드가 진행되며, Meta Dashboard 처리·보안 검사·Asset File 연결을 확인한 뒤 manifest를 별도로 게시합니다. 미해결 manifest 게시 대기가 있으면 새 validate/prepare는 차단됩니다.</p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 xl:grid-cols-2 mb-6">
+                    <article class="min-w-0 rounded-lg border p-4">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div><h3 class="font-semibold">settings.json</h3><p class="text-xs text-muted-foreground">전체 설정을 JSON으로 편집합니다. 에셋 외 기존 항목도 보존하세요.</p></div>
+                            <button id="asset-format-settings-btn" type="button" class="admin-btn admin-btn-secondary">JSON 정렬</button>
+                        </div>
+                        <textarea id="asset-settings-editor" class="admin-input min-h-[34rem] w-full resize-y font-mono text-xs leading-5" spellcheck="false" aria-label="settings.json 편집기"></textarea>
+                        <p id="asset-settings-validation" class="mt-2 text-xs text-muted-foreground">불러오는 중...</p>
+                    </article>
+                    <article class="min-w-0 rounded-lg border p-4">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div><h3 class="font-semibold">asset_bundle_catalog.json</h3><p class="text-xs text-muted-foreground">SKU, Unity sourcePath, required/IAP 정책을 관리합니다.</p></div>
+                            <button id="asset-format-catalog-btn" type="button" class="admin-btn admin-btn-secondary">JSON 정렬</button>
+                        </div>
+                        <textarea id="asset-catalog-editor" class="admin-input min-h-[34rem] w-full resize-y font-mono text-xs leading-5" spellcheck="false" aria-label="asset_bundle_catalog.json 편집기"></textarea>
+                        <p id="asset-catalog-validation" class="mt-2 text-xs text-muted-foreground">불러오는 중...</p>
+                    </article>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 xl:grid-cols-2 mb-6">
+                    <article class="min-w-0 rounded-lg border p-4">
+                        <div class="mb-3 flex items-center justify-between gap-2"><div><h3 class="font-semibold">생성 config.json</h3><p id="asset-config-hash" class="mt-1 break-all font-mono text-xs text-muted-foreground">SHA-256: -</p></div><button id="asset-copy-config-btn" type="button" class="admin-btn admin-btn-secondary" disabled>복사</button></div>
+                        <pre id="asset-config-preview" class="max-h-[28rem] min-h-48 overflow-auto whitespace-pre rounded-md bg-slate-950 p-4 text-xs leading-5 text-slate-100" tabindex="0">준비 작업 후 생성 결과가 표시됩니다.</pre>
+                    </article>
+                    <article class="min-w-0 rounded-lg border p-4">
+                        <div class="mb-3 flex items-center justify-between gap-2"><div><h3 class="font-semibold">생성 asset_manifest.json</h3><p id="asset-manifest-hash" class="mt-1 break-all font-mono text-xs text-muted-foreground">SHA-256: -</p></div><button id="asset-copy-manifest-btn" type="button" class="admin-btn admin-btn-secondary" disabled>복사</button></div>
+                        <pre id="asset-manifest-preview" class="max-h-[28rem] min-h-48 overflow-auto whitespace-pre rounded-md bg-slate-950 p-4 text-xs leading-5 text-slate-100" tabindex="0">준비 작업 후 생성 결과가 표시됩니다.</pre>
+                    </article>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
+                    <article class="rounded-lg border p-4 xl:col-span-2">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-semibold">배포 작업</h3><p class="text-xs text-muted-foreground">행을 선택하면 해시, 생성 파일과 로그를 확인할 수 있습니다.</p></div><span id="asset-job-count" class="text-xs text-muted-foreground">0개</span></div>
+                        <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead><tr class="border-b text-left text-xs text-muted-foreground"><th class="p-2">Generation</th><th class="p-2">상태</th><th class="p-2">단계</th><th class="p-2">요청자</th><th class="p-2">갱신</th></tr></thead><tbody id="asset-job-list"><tr><td colspan="5" class="p-8 text-center text-muted-foreground">작업을 불러오는 중...</td></tr></tbody></table></div>
+                    </article>
+                    <aside class="rounded-lg border p-4">
+                        <h3 class="font-semibold">업로드 승인</h3>
+                        <p id="asset-approval-summary" class="mt-2 text-sm text-muted-foreground">승인 대기 작업을 선택하세요.</p>
+                        <div class="mt-3 rounded-md border bg-slate-50 p-3"><p class="text-xs font-medium">스테이징 예상 밖 파일</p><pre id="asset-staging-unexpected" class="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all text-xs text-muted-foreground">작업을 선택하세요.</pre></div>
+                        <label class="mt-4 flex items-start gap-2 text-sm"><input id="asset-approval-check" type="checkbox" class="mt-1"><span>표시된 manifest/config 해시와 generation을 확인했습니다.</span></label>
+                        <label class="mt-3 block text-sm font-medium">확인 문구
+                            <input id="asset-approval-generation" class="admin-input mt-1 font-mono" autocomplete="off" spellcheck="false" placeholder="선택한 generation 입력">
+                        </label>
+                        <div class="mt-4 flex flex-wrap gap-2"><button id="asset-approve-btn" type="button" class="admin-btn admin-btn-success" disabled>Meta 업로드 승인</button><button id="asset-cancel-btn" type="button" class="admin-btn admin-btn-danger" disabled>작업 취소</button><button id="asset-retry-release-btn" type="button" class="admin-btn admin-btn-secondary" disabled>Meta 업로드 안전 재시도</button><button id="asset-resume-manifest-btn" type="button" class="admin-btn admin-btn-secondary" disabled>Meta 확인 완료 · Manifest 게시</button></div>
+                        <p id="asset-retry-guidance" class="mt-2 text-xs text-muted-foreground">외부 부수 효과가 시작되지 않은 preflight 실패로 서버가 판정한 release job만 재시도할 수 있습니다.</p>
+                        <p id="asset-resume-guidance" class="mt-2 text-xs text-muted-foreground">Meta Dashboard의 처리·보안 검사·alpha Asset File 연결을 확인한 뒤에만 manifest를 게시합니다.</p>
+                    </aside>
+                </div>
+
+                <article class="mt-5 rounded-lg border p-4">
+                    <div class="mb-3 flex items-center justify-between gap-2"><h3 class="font-semibold">선택 작업 로그</h3><span id="asset-log-caption" class="text-xs text-muted-foreground">-</span></div>
+                    <pre id="asset-job-log" class="max-h-80 min-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md bg-slate-950 p-4 text-xs leading-5 text-slate-100" tabindex="0">작업을 선택하세요.</pre>
+                </article>
+            </section>
 
             <!-- 영상 관리 -->
             <div id="video-section" class="page-section bg-white rounded-lg shadow-lg p-6">
@@ -629,17 +791,37 @@
                 <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
                     <div>
                         <h2 class="text-base font-semibold tracking-tight">블로그 관리</h2>
-                        <p class="text-sm text-muted-foreground mt-1">StepMaster 블로그 글을 작성하고 공개 상태를 관리합니다.</p>
+                        <p class="text-sm text-muted-foreground mt-1">장르별 기본 글의 내용을 수정하고 새 글의 공개 상태를 관리합니다.</p>
                     </div>
                     <button id="add-blog-post-btn" type="button" class="admin-btn admin-btn-success">글 작성</button>
                 </div>
                 <div id="blog-admin-message" class="hidden px-4 py-3 rounded-lg mb-4 text-sm"></div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                    <div>
+                        <label for="blog-genre-filter" class="block text-xs font-semibold text-muted-foreground mb-1.5">장르</label>
+                        <select id="blog-genre-filter" class="admin-input">
+                            <option value="전체">전체 장르</option><option value="태권도">태권도</option><option value="요가">요가</option><option value="태극권">태극권</option><option value="댄스">댄스</option><option value="헬스">헬스</option><option value="골프">골프</option><option value="소식">StepMaster 소식</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="blog-status-filter" class="block text-xs font-semibold text-muted-foreground mb-1.5">공개 상태</label>
+                        <select id="blog-status-filter" class="admin-input"><option value="전체">전체 상태</option><option value="공개">공개</option><option value="임시 저장">임시 저장</option></select>
+                    </div>
+                    <div>
+                        <label for="blog-search-input" class="block text-xs font-semibold text-muted-foreground mb-1.5">검색</label>
+                        <input id="blog-search-input" type="search" class="admin-input" placeholder="제목 또는 본문 검색">
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-muted-foreground">
+                    <span>기본 글을 수정하면 동일한 글 ID로 저장되어 공개 블로그에 바로 반영됩니다.</span>
+                    <strong id="blog-result-count" class="text-foreground">총 0개 중 0개</strong>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead class="border-b border-border">
                             <tr>
                                 <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">제목</th>
-                                <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">분류</th>
+                                <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">장르</th>
                                 <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">상태</th>
                                 <th class="px-3 py-2.5 text-left font-semibold text-muted-foreground">수정일</th>
                                 <th class="px-3 py-2.5 text-right font-semibold text-muted-foreground">작업</th>
@@ -658,14 +840,15 @@
                     </div>
                     <form id="blog-post-form" class="p-6 space-y-4">
                         <input type="hidden" id="blog-post-id">
+                        <div id="blog-default-notice" class="hidden rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">이 글은 장르별 기본 글입니다. 수정본은 항상 공개되며, 목록의 ‘기본값 복원’으로 원래 내용으로 되돌릴 수 있습니다.</div>
                         <div><label class="block text-sm font-medium mb-1.5">제목 *</label><input id="blog-title" class="admin-input" maxlength="120" required></div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label class="block text-sm font-medium mb-1.5">분류</label><select id="blog-category" class="admin-input"><option value="태권도">태권도</option><option value="요가">요가</option><option value="태극권">태극권</option><option value="댄스">댄스</option><option value="헬스">헬스</option><option value="골프">골프</option><option value="소식">StepMaster 소식</option></select></div>
+                            <div><label class="block text-sm font-medium mb-1.5">장르 *</label><select id="blog-category" class="admin-input" required><option value="태권도">태권도</option><option value="요가">요가</option><option value="태극권">태극권</option><option value="댄스">댄스</option><option value="헬스">헬스</option><option value="골프">골프</option><option value="소식">StepMaster 소식</option></select></div>
                             <div><label class="block text-sm font-medium mb-1.5">예상 읽기 시간</label><div class="flex items-center gap-2"><input id="blog-read-time" type="number" min="1" max="60" value="4" class="admin-input"><span class="text-sm text-muted-foreground whitespace-nowrap">분</span></div></div>
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1.5">대표 이미지</label>
-                            <input id="blog-image-url" type="url" class="admin-input" placeholder="이미지 URL을 입력하거나 아래에서 업로드하세요">
+                            <input id="blog-image-url" type="text" inputmode="url" class="admin-input" placeholder="이미지 URL 또는 /assets/... 경로를 입력하세요">
                             <label class="drop-zone block mt-2" for="blog-image-file">
                                 <span class="text-sm text-muted-foreground">클릭하여 이미지 업로드 (JPG, PNG, WebP · 최대 5MB)</span>
                                 <input id="blog-image-file" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
@@ -673,7 +856,7 @@
                             <div id="blog-image-preview" class="hidden mt-3"><img id="blog-image-preview-img" class="w-full max-h-56 object-cover rounded-lg border border-border" alt="대표 이미지 미리보기"></div>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium mb-1.5">상세 세로 이미지 (최소 2장)</label>
+                            <label class="block text-sm font-medium mb-1.5">상세 세로 이미지 (새 글은 최소 2장)</label>
                             <p class="text-xs text-muted-foreground mb-2">이미지 URL은 한 줄에 하나씩 입력합니다. 업로드 파일과 URL을 함께 저장할 수 있습니다.</p>
                             <textarea id="blog-gallery-urls" class="admin-input" rows="3" placeholder="https://.../movement-step-1.jpg&#10;https://.../movement-step-2.jpg"></textarea>
                             <label class="drop-zone block mt-2" for="blog-gallery-files">
@@ -683,7 +866,7 @@
                             <div id="blog-gallery-preview" class="grid grid-cols-2 md:grid-cols-3 gap-3 mt-3"></div>
                         </div>
                         <div><label class="block text-sm font-medium mb-1.5">요약</label><textarea id="blog-summary" class="admin-input" rows="3" maxlength="240"></textarea></div>
-+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div><label class="block text-sm font-medium mb-1.5">난이도</label><select id="blog-difficulty" class="admin-input"><option value="입문">입문</option><option value="초급">초급</option><option value="중급">중급</option><option value="고급">고급</option></select></div>
                             <div><label class="block text-sm font-medium mb-1.5">예상 소요 시간</label><input id="blog-duration" class="admin-input" maxlength="30" placeholder="예: 10분"></div>
                             <div><label class="block text-sm font-medium mb-1.5">관련 콘텐츠 ID</label><input id="blog-content-id" class="admin-input" maxlength="80" placeholder="예: taeguk-1"></div>
@@ -818,7 +1001,7 @@
     </div>
 
     <script type="module">
-        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
         import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, where, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
         import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
 
@@ -1017,19 +1200,88 @@
         let currentStyleCards = JSON.parse(JSON.stringify(defaultStyleCards));
         let currentPageTab = 'burn-build-yoga';
 
+        function setLoginFeedback(message = '', type = 'error') {
+            const errorDiv = document.getElementById('login-error');
+            const messageDiv = document.getElementById('login-message');
+            errorDiv.classList.add('hidden');
+            messageDiv.classList.add('hidden');
+            if (!message) return;
+            const target = type === 'success' ? messageDiv : errorDiv;
+            target.textContent = message;
+            target.classList.remove('hidden');
+        }
+
+        function getAdminAuthErrorMessage(error) {
+            switch (error?.code) {
+                case 'auth/invalid-credential':
+                case 'auth/wrong-password':
+                case 'auth/user-not-found':
+                    return '이메일 또는 비밀번호가 올바르지 않습니다.';
+                case 'auth/invalid-email':
+                    return '올바른 이메일 주소를 입력해 주세요.';
+                case 'auth/user-disabled':
+                    return '비활성화된 계정입니다. Firebase 관리자에게 문의해 주세요.';
+                case 'auth/too-many-requests':
+                    return '로그인 시도가 너무 많습니다. 잠시 후 다시 시도하거나 비밀번호를 재설정해 주세요.';
+                case 'auth/network-request-failed':
+                    return '네트워크 연결을 확인한 뒤 다시 시도해 주세요.';
+                case 'auth/operation-not-allowed':
+                    return 'Firebase에서 이메일/비밀번호 로그인이 비활성화되어 있습니다.';
+                default:
+                    return '로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+            }
+        }
+
         // 로그인 처리
         document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('admin-email').value;
+            const email = document.getElementById('admin-email').value.trim().toLowerCase();
             const password = document.getElementById('admin-password').value;
-            const errorDiv = document.getElementById('login-error');
+            const loginButton = document.getElementById('admin-login-btn');
 
             try {
+                window.stepMasterAdminDeniedMessage = '';
+                setLoginFeedback();
+                loginButton.disabled = true;
+                loginButton.textContent = '로그인 중...';
                 await signInWithEmailAndPassword(auth, email, password);
-                errorDiv.classList.add('hidden');
             } catch (error) {
-                errorDiv.textContent = '로그인 실패: ' + error.message;
-                errorDiv.classList.remove('hidden');
+                setLoginFeedback(getAdminAuthErrorMessage(error));
+            } finally {
+                loginButton.disabled = false;
+                loginButton.textContent = '로그인';
+            }
+        });
+
+        document.getElementById('admin-password-reset-btn').addEventListener('click', async () => {
+            const email = document.getElementById('admin-email').value.trim().toLowerCase();
+            const resetButton = document.getElementById('admin-password-reset-btn');
+            if (!email) {
+                setLoginFeedback('비밀번호를 재설정할 관리자 이메일을 먼저 입력해 주세요.');
+                document.getElementById('admin-email').focus();
+                return;
+            }
+            if (email !== 'admin@metamotion.io') {
+                setLoginFeedback('등록된 관리자 이메일을 입력해 주세요.');
+                return;
+            }
+            try {
+                setLoginFeedback();
+                resetButton.disabled = true;
+                resetButton.textContent = '전송 중...';
+                await sendPasswordResetEmail(auth, email);
+                setLoginFeedback('비밀번호 재설정 이메일을 보냈습니다. 메일함과 스팸함을 확인해 주세요.', 'success');
+            } catch (error) {
+                if (error?.code === 'auth/too-many-requests') {
+                    setLoginFeedback('재설정 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+                } else if (error?.code === 'auth/network-request-failed') {
+                    setLoginFeedback('네트워크 연결을 확인한 뒤 다시 시도해 주세요.');
+                } else {
+                    setLoginFeedback('재설정 이메일을 보내지 못했습니다. Firebase Authentication 설정을 확인해 주세요.');
+                }
+            } finally {
+                resetButton.disabled = false;
+                resetButton.textContent = '비밀번호 재설정 이메일 보내기';
             }
         });
 
@@ -1041,8 +1293,22 @@
         // 인증 상태 변경 감지
         onAuthStateChanged(auth, async (user) => {
             if (user) {
+                const isAdmin = await window.verifyStepMasterAdmin?.(user, true);
+                if (!isAdmin || auth.currentUser?.uid !== user.uid) {
+                    window.isStepMasterAdmin = false;
+                    document.getElementById('login-screen').classList.remove('hidden');
+                    document.getElementById('admin-dashboard').classList.add('hidden');
+                    const errorDiv = document.getElementById('login-error');
+                    window.stepMasterAdminDeniedMessage = '로그인은 확인됐지만 관리자 권한이 없는 계정입니다. 등록된 관리자 이메일로 로그인해 주세요.';
+                    errorDiv.textContent = window.stepMasterAdminDeniedMessage;
+                    errorDiv.classList.remove('hidden');
+                    if (auth.currentUser?.uid === user.uid) await signOut(auth);
+                    return;
+                }
                 document.getElementById('login-screen').classList.add('hidden');
                 document.getElementById('admin-dashboard').classList.remove('hidden');
+                window.stepMasterAdminDeniedMessage = '';
+                document.getElementById('login-error').classList.add('hidden');
                 document.getElementById('admin-email-display').textContent = user.email;
                 await loadEmailSignups();
                 await loadCards();
@@ -1054,8 +1320,14 @@
                 renderPageCardEditors();
                 renderStyleCardEditors();
             } else {
+                window.isStepMasterAdmin = false;
                 document.getElementById('login-screen').classList.remove('hidden');
                 document.getElementById('admin-dashboard').classList.add('hidden');
+                if (window.stepMasterAdminDeniedMessage) {
+                    const errorDiv = document.getElementById('login-error');
+                    errorDiv.textContent = window.stepMasterAdminDeniedMessage;
+                    errorDiv.classList.remove('hidden');
+                }
             }
         });
 
@@ -1126,6 +1398,10 @@
                 return;
             }
 
+            if (searchTerm) {
+                document.getElementById('user-purchase-panel').classList.add('hidden');
+            }
+
             try {
                 const usersRef = collection(db, 'users');
                 let q;
@@ -1137,7 +1413,9 @@
                     const docSnap = await getDoc(docRef);
 
                     if (docSnap.exists()) {
-                        renderUserTable([{ id: docSnap.id, ...docSnap.data() }]);
+                        const matchedUser = { id: docSnap.id, ...docSnap.data() };
+                        renderUserTable([matchedUser]);
+                        await window.viewUserPurchases(matchedUser.id, matchedUser.email);
                     } else {
                         // UID로 찾지 못했으면 이메일로 검색 시도
                         q = query(usersRef, where('email', '==', searchTerm));
@@ -1145,6 +1423,7 @@
 
                         if (querySnapshot.empty) {
                             document.getElementById('user-list').innerHTML = '<p class="text-gray-500">검색 결과가 없습니다.</p>';
+                            document.getElementById('user-purchase-panel').classList.add('hidden');
                             // 정렬 버튼 숨기기
                             const sortButtonsContainer = document.getElementById('sort-buttons-container');
                             if (sortButtonsContainer) {
@@ -1156,6 +1435,9 @@
                                 users.push({ id: doc.id, ...doc.data() });
                             });
                             renderUserTable(users);
+                            if (users.length === 1) {
+                                await window.viewUserPurchases(users[0].id, users[0].email);
+                            }
                         }
                     }
                 } else {
@@ -1269,6 +1551,8 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm">
                             <button onclick="viewUserCoupons('${user.id}')"
                                     class="text-blue-600 hover:text-blue-900 mr-3">쿠폰보기</button>
+                            <button onclick="viewUserPurchases('${user.id}')"
+                                    class="text-indigo-600 hover:text-indigo-900 mr-3">구매내역</button>
                             <button onclick="deleteUserAccount('${user.id}', '${user.email}')"
                                     class="text-red-600 hover:text-red-900">탈퇴</button>
                         </td>
@@ -1315,6 +1599,68 @@
                 alert('쿠폰 로드 실패: ' + error.message);
             }
         };
+
+        function escapeAdminText(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+        }
+
+        function adminPurchaseDate(value) {
+            if (!value) return '-';
+            const date = value.toDate
+                ? value.toDate()
+                : typeof value === 'number'
+                    ? new Date(value * 1000)
+                    : new Date(value);
+            return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('ko-KR');
+        }
+
+        // 선택한 회원의 Meta 구매내역 조회
+        window.viewUserPurchases = async function(userId, userEmail = '') {
+            if (!db) {
+                alert('Firestore가 비활성화되어 있습니다.');
+                return;
+            }
+
+            const panel = document.getElementById('user-purchase-panel');
+            const owner = document.getElementById('user-purchase-owner');
+            const list = document.getElementById('user-purchase-list');
+            const selectedUser = currentUsersList.find((user) => user.id === userId);
+            const displayEmail = userEmail || selectedUser?.email || '이메일 없음';
+            panel.classList.remove('hidden');
+            owner.textContent = `${displayEmail} · UID: ${userId}`;
+            list.innerHTML = '<p class="text-sm text-muted-foreground">구매내역을 불러오는 중...</p>';
+
+            try {
+                const purchasesRef = collection(db, 'users', userId, 'metaPurchases');
+                const snapshot = await getDocs(purchasesRef);
+                if (snapshot.empty) {
+                    list.innerHTML = '<div class="rounded-md border border-dashed bg-white p-8 text-center"><p class="font-medium">구매한 콘텐츠가 없습니다.</p><p class="mt-1 text-sm text-muted-foreground">Meta 계정 연동 및 구매 동기화 상태를 확인하세요.</p></div>';
+                    return;
+                }
+
+                const purchases = snapshot.docs
+                    .map((purchaseDoc) => ({ id: purchaseDoc.id, ...purchaseDoc.data() }))
+                    .sort((a, b) => {
+                        const time = (item) => item.grantTime?.toMillis?.()
+                            ?? (new Date(item.grantTime || 0).getTime() || 0);
+                        return time(b) - time(a);
+                    });
+
+                list.innerHTML = `<div class="overflow-x-auto rounded-md border bg-white"><table class="min-w-full text-sm">
+                    <thead class="bg-gray-50"><tr><th class="px-4 py-3 text-left text-xs text-muted-foreground">콘텐츠</th><th class="px-4 py-3 text-left text-xs text-muted-foreground">SKU</th><th class="px-4 py-3 text-left text-xs text-muted-foreground">구매일</th><th class="px-4 py-3 text-left text-xs text-muted-foreground">만료일</th><th class="px-4 py-3 text-left text-xs text-muted-foreground">동기화</th></tr></thead>
+                    <tbody>${purchases.map((purchase) => `<tr class="border-t"><td class="px-4 py-3 font-medium">${escapeAdminText(purchase.name || purchase.sku || purchase.id)}</td><td class="px-4 py-3 font-mono text-xs">${escapeAdminText(purchase.sku || purchase.id)}</td><td class="px-4 py-3">${escapeAdminText(adminPurchaseDate(purchase.grantTime))}</td><td class="px-4 py-3">${purchase.expirationTime ? escapeAdminText(adminPurchaseDate(purchase.expirationTime)) : '무기한'}</td><td class="px-4 py-3">${escapeAdminText(adminPurchaseDate(purchase.syncedAt))}</td></tr>`).join('')}</tbody>
+                </table></div><p class="mt-3 text-sm text-muted-foreground">총 ${purchases.length.toLocaleString('ko-KR')}개 콘텐츠</p>`;
+            } catch (error) {
+                console.error('회원 구매내역 로드 실패:', error);
+                list.innerHTML = `<p class="text-sm text-red-600">구매내역 로드 실패: ${escapeAdminText(error.message)}</p>`;
+            }
+        };
+
+        document.getElementById('close-user-purchases-btn').addEventListener('click', () => {
+            document.getElementById('user-purchase-panel').classList.add('hidden');
+        });
 
         // 회원 탈퇴 함수
         window.deleteUserAccount = async function(userId, userEmail) {
@@ -1368,6 +1714,7 @@
         // 전체보기 버튼
         document.getElementById('show-all-users-btn').addEventListener('click', () => {
             document.getElementById('user-search-input').value = '';
+            document.getElementById('user-purchase-panel').classList.add('hidden');
             loadUsers();
         });
 
@@ -2605,6 +2952,7 @@
     <script src="slides-manager.js" type="module"></script>
     <script src="admin-blog.js" type="module"></script>
     <script src="components/admin-vr-members.js" type="module"></script>
+    <script src="components/admin-asset-releases.js" type="module"></script>
 
     <!-- StepMaster 동작레슨 특징 관리 스크립트 -->
     <script type="module">
@@ -2612,8 +2960,9 @@
 
         // 로그인 성공 후 초기화 (이벤트 리스너만 등록)
         let whyFeaturesInitialized = false;
-        window.firebaseAuth.onAuthStateChanged((user) => {
-            if (user && !whyFeaturesInitialized) {
+        window.firebaseAuth.onAuthStateChanged(async (user) => {
+            const isAdmin = user ? await window.verifyStepMasterAdmin?.(user) : false;
+            if (user && isAdmin && window.firebaseAuth.currentUser?.uid === user.uid && !whyFeaturesInitialized) {
                 whyFeaturesInitialized = true;
                 // 로그인된 상태에서만 초기화
                 setTimeout(() => {

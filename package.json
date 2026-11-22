@@ -5,7 +5,7 @@
     "react-dom": "^19.2.0"
   },
   "scripts": {
-    "start": "python -m http.server 8080 --directory public",
+    "start": "node scripts/dev-server.js",
     "build": "node scripts/validate-site.js",
     "validate": "node scripts/validate-site.js"
   },

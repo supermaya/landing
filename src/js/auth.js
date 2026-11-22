@@ -242,6 +242,7 @@
 
                 // 페이지 전환
                 showPage('user-info-page');
+                await window.initUserInfoMeta?.();
 
             } catch (error) {
                 console.error('사용자 정보 로드 실패:', error);
@@ -554,6 +555,12 @@
 
                 console.log('Google 로그인 성공:', user);
                 window.closeAuthModal();
+
+                // Meta 계정이 연결된 Google 사용자는 구매 내역을 백그라운드에서 갱신한다.
+                // 실패해도 Google 로그인 흐름에는 영향을 주지 않는다.
+                window.MetaAuth?.sync().catch((syncError) => {
+                    console.warn('Google 로그인 후 구매 내역 동기화 실패:', syncError);
+                });
             } catch (error) {
                 console.error('Google 로그인 실패:', error);
                 let errorMessage = 'Google 로그인에 실패했습니다.';

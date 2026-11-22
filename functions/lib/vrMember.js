@@ -143,9 +143,19 @@ async function verifyProof(metaUserId, nonce, appId, appSecret) {
     const result = await response.json();
     return result.is_valid === true;
 }
-async function saveProfile(profile) {
+async function getOrgScopedId(metaUserId, appId, appSecret) {
+    const url = new URL(`https://graph.oculus.com/${encodeURIComponent(metaUserId)}`);
+    url.searchParams.set('access_token', `OC|${appId}|${appSecret}`);
+    url.searchParams.set('fields', 'org_scoped_id');
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok)
+        throw new Error(`org-scoped-id-lookup-failed-${response.status}`);
+    const result = await response.json();
+    return requiredString(String(result.org_scoped_id ?? ''), 'org-scoped-id', 32, /^\d+$/);
+}
+async function saveProfile(profile, orgScopedId) {
     const db = admin.firestore();
-    const memberRef = db.collection('vr_members').doc(profile.metaUserId);
+    const memberRef = db.collection('vr_members').doc(orgScopedId);
     const sessionRef = memberRef.collection('sessions').doc(profile.sessionId);
     await db.runTransaction(async (transaction) => {
         const [memberSnapshot, sessionSnapshot] = await Promise.all([
@@ -159,7 +169,9 @@ async function saveProfile(profile) {
         const previousSessionSeconds = Number(session.elapsedSeconds) || 0;
         const now = admin.firestore.FieldValue.serverTimestamp();
         transaction.set(memberRef, {
-            metaUserId: profile.metaUserId,
+            metaUserId: orgScopedId,
+            orgScopedId,
+            appScopedUserId: profile.metaUserId,
             displayName: profile.displayName,
             ageCategory: profile.ageCategory,
             appVersion: profile.appVersion,
@@ -167,7 +179,9 @@ async function saveProfile(profile) {
             language: profile.language,
             achievements: profile.achievements,
             entries: profile.entries,
-            receipts: profile.receipts,
+            // Quest 클라이언트의 영수증 스냅샷은 참고용이며 entitlement 근거로 사용하지 않는다.
+            clientReportedReceipts: profile.receipts,
+            clientReportedReceiptVerification: 'unverified',
             totalSessions: previousSessions + (sessionSnapshot.exists ? 0 : 1),
             totalPlaySeconds: previousPlaySeconds + Math.max(0, profile.elapsedSeconds - previousSessionSeconds),
             lastSeenAt: now,
@@ -208,8 +222,9 @@ async function handleVrMemberSync(req, res, appId, appSecret) {
             sendJson(res, 401, { ok: false, error: 'invalid-meta-user-proof' });
             return;
         }
-        await saveProfile(profile);
-        sendJson(res, 200, { ok: true });
+        const orgScopedId = await getOrgScopedId(profile.metaUserId, appId, appSecret);
+        await saveProfile(profile, orgScopedId);
+        sendJson(res, 200, { ok: true, orgScopedId });
     }
     catch (error) {
         console.error('[syncVrMember] 오류:', error.message);

@@ -4,8 +4,8 @@
  * TASK 03: Meta Quest 연동 4개 Functions 구현
  *
  * 엔드포인트:
- *   GET  /metaAuthUrl       — Meta OAuth URL 생성
- *   GET  /metaCallback      — OAuth 콜백 처리 (팝업 → postMessage)
+ *   GET  /metaAuthUrl       — Meta Account Linking URL 생성
+ *   GET  /metaCallback      — hash 콜백 해석 페이지 (팝업 → postMessage)
  *   POST /linkMetaAccount   — Meta 계정 연동
  *   POST /syncMetaPurchases — Meta 구매 내역 동기화
  */
@@ -55,6 +55,7 @@ const db = admin.firestore();
 // ── Secrets ────────────────────────────────────────────────────────────────
 const metaAppId = (0, params_1.defineSecret)('META_APP_ID');
 const metaAppSecret = (0, params_1.defineSecret)('META_APP_SECRET');
+const metaOrgId = (0, params_1.defineSecret)('META_ORG_ID');
 // ── 상수 ───────────────────────────────────────────────────────────────────
 const REDIRECT_URI = 'https://us-central1-vr-stepmaster.cloudfunctions.net/metaCallback';
 const ALLOWED_ORIGINS = ['https://stepmaster.io', 'http://localhost:8080'];
@@ -82,22 +83,47 @@ async function verifyFirebaseToken(req) {
     const decoded = await admin.auth().verifyIdToken(idToken);
     return decoded.uid;
 }
+// Meta 공식 Account Linking 계약에 따라 인증 코드를 서버에서만 교환한다.
+async function exchangeAccountLinkCode(code, orgScopedId) {
+    const url = new URL('https://graph.oculus.com/sso_authorize_code');
+    url.searchParams.set('code', code);
+    url.searchParams.set('access_token', `OC|${metaAppId.value()}|${metaAppSecret.value()}`);
+    url.searchParams.set('org_scoped_id', orgScopedId);
+    const response = await fetch(url, {
+        method: 'POST',
+        signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) {
+        throw new Error(`Meta 인증 코드 교환 실패 (${response.status})`);
+    }
+    const result = await response.json();
+    if (typeof result.oauth_token !== 'string' || !result.oauth_token) {
+        throw new Error('Meta 인증 코드 교환 응답에 OAuth 토큰이 없습니다.');
+    }
+    return result.oauth_token;
+}
 // ─────────────────────────────────────────────────────────────────────────────
-// 1. metaAuthUrl — Meta OAuth URL 생성
+// 1. metaAuthUrl — Meta Account Linking URL 생성
 // ─────────────────────────────────────────────────────────────────────────────
-exports.metaAuthUrl = functions.onRequest({ secrets: [metaAppId] }, async (req, res) => {
+exports.metaAuthUrl = functions.onRequest({ secrets: [metaOrgId] }, async (req, res) => {
     if (setCorsHeaders(req, res))
         return;
     try {
-        const uid = await verifyFirebaseToken(req);
-        const appId = metaAppId.value();
-        const authUrl = `https://auth.oculus.com/united/authorize/` +
-            `?response_type=code` +
-            `&client_id=${appId}` +
-            `&redirect_uri=${encodeURIComponent(REDIRECT_URI)}` +
-            `&scope=user_id` +
-            `&state=${uid}`;
-        res.json({ authUrl });
+        if (req.method !== 'GET') {
+            res.set('Allow', 'GET, OPTIONS');
+            res.status(405).json({ error: 'method-not-allowed' });
+            return;
+        }
+        await verifyFirebaseToken(req);
+        const organizationId = metaOrgId.value().trim();
+        if (!/^\d{1,32}$/.test(organizationId)) {
+            throw new Error('META_ORG_ID 설정이 올바르지 않습니다.');
+        }
+        const authUrl = new URL('https://auth.oculus.com/sso/');
+        authUrl.searchParams.set('redirect_uri', REDIRECT_URI);
+        authUrl.searchParams.set('organization_id', organizationId);
+        res.set('Cache-Control', 'no-store');
+        res.json({ authUrl: authUrl.toString() });
     }
     catch (e) {
         console.error('[metaAuthUrl] 오류:', e.message);
@@ -106,65 +132,92 @@ exports.metaAuthUrl = functions.onRequest({ secrets: [metaAppId] }, async (req, 
     }
 });
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. metaCallback — OAuth 콜백 처리
+// 2. metaCallback — Meta가 URL hash에 전달한 base64 JSON을 브라우저에서 해석
 // ─────────────────────────────────────────────────────────────────────────────
-exports.metaCallback = functions.onRequest({ secrets: [metaAppId, metaAppSecret] }, async (req, res) => {
-    const code = req.query.code;
-    const orgScopedId = req.query.state; // state에 uid 대신 org_scoped_id 전달
-    if (!code) {
-        const errHtml = `<script>
-        window.opener?.postMessage({ type:'META_AUTH_ERROR', error:'code 파라미터 없음' },'*');
-        window.close();
-      </script>`;
-        res.status(400).send(errHtml);
-        return;
-    }
-    try {
-        const result = await (0, metaApi_1.exchangeCode)(metaAppId.value(), metaAppSecret.value(), code, orgScopedId);
-        const successHtml = `<script>
-        window.opener?.postMessage({
-          type: 'META_AUTH_SUCCESS',
-          orgScopedId: '${orgScopedId}',
-          oauthToken: '${result.oauth_token}'
-        }, 'https://stepmaster.io');
-        window.close();
-      </script>`;
-        res.send(successHtml);
-    }
-    catch (e) {
-        console.error('[metaCallback] 오류:', e.message);
-        const errHtml = `<script>
-        window.opener?.postMessage({ type:'META_AUTH_ERROR', error:${JSON.stringify(e.message)} },'*');
-        window.close();
-      </script>`;
-        res.status(500).send(errHtml);
-    }
+exports.metaCallback = functions.onRequest(async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.set('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+    res.type('html').send(`<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Meta 계정 연결</title>
+  <style>body{font-family:system-ui,sans-serif;margin:2rem;color:#222}</style>
+</head>
+<body>
+  <p id="status">Meta 계정 연결을 처리하고 있습니다.</p>
+  <script>
+    (() => {
+      const openerOrigins = ['https://stepmaster.io', 'http://localhost:8080'];
+      const sendToOpener = (message) => {
+        if (window.opener) {
+          for (const origin of openerOrigins) window.opener.postMessage(message, origin);
+        }
+      };
+      try {
+        const encoded = decodeURIComponent(window.location.hash.slice(1));
+        if (!encoded) throw new Error('Meta 응답 데이터가 없습니다.');
+        const normalized = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        const result = JSON.parse(new TextDecoder().decode(bytes));
+        const code = typeof result.code === 'string' ? result.code.trim() : '';
+        const orgScopedId = String(result.org_scoped_id ?? '').trim();
+        if (!code || code.length > 4096 || !/^\\d{1,32}$/.test(orgScopedId)) {
+          throw new Error('Meta 응답 데이터가 올바르지 않습니다.');
+        }
+        sendToOpener({ type: 'META_AUTH_SUCCESS', code, orgScopedId });
+        document.getElementById('status').textContent = 'Meta 계정 연결 정보를 확인했습니다. 이 창을 닫아도 됩니다.';
+      } catch (error) {
+        sendToOpener({ type: 'META_AUTH_ERROR', error: error instanceof Error ? error.message : 'Meta 인증 실패' });
+        document.getElementById('status').textContent = 'Meta 계정 연결에 실패했습니다. 다시 시도해주세요.';
+      }
+      window.setTimeout(() => window.close(), 100);
+    })();
+  </script>
+</body>
+</html>`);
 });
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. linkMetaAccount — Meta 계정 연동
 // ─────────────────────────────────────────────────────────────────────────────
-exports.linkMetaAccount = functions.onRequest({ secrets: [] }, async (req, res) => {
+exports.linkMetaAccount = functions.onRequest({ secrets: [metaAppId, metaAppSecret] }, async (req, res) => {
     if (setCorsHeaders(req, res))
         return;
     try {
-        const uid = await verifyFirebaseToken(req);
-        const { orgScopedId, oauthToken } = req.body;
-        if (!orgScopedId || !oauthToken) {
-            res.status(400).json({ error: 'orgScopedId, oauthToken 필수' });
+        if (req.method !== 'POST') {
+            res.set('Allow', 'POST, OPTIONS');
+            res.status(405).json({ error: 'method-not-allowed' });
             return;
         }
-        // Meta User alias 조회 (선택)
-        let metaAlias;
-        try {
-            const metaUser = await (0, metaApi_1.fetchMetaUser)(oauthToken);
-            metaAlias = metaUser.alias;
+        const uid = await verifyFirebaseToken(req);
+        const { code, orgScopedId } = req.body;
+        const normalizedCode = typeof code === 'string' ? code.trim() : '';
+        const normalizedOrgScopedId = typeof orgScopedId === 'string' ? orgScopedId.trim() : '';
+        if (!normalizedCode || normalizedCode.length > 4096 || !/^\d{1,32}$/.test(normalizedOrgScopedId)) {
+            res.status(400).json({ error: 'code, orgScopedId 형식이 올바르지 않습니다.' });
+            return;
         }
-        catch {
-            // alias 조회 실패는 무시
+        // 인증 코드는 서버에서만 OAuth 토큰으로 교환하며 토큰은 브라우저에 반환하지 않는다.
+        const oauthToken = await exchangeAccountLinkCode(normalizedCode, normalizedOrgScopedId);
+        const metaUser = await (0, metaApi_1.fetchMetaUser)(oauthToken);
+        const verifiedOrgScopedId = String(metaUser.id ?? '').trim();
+        if (verifiedOrgScopedId !== normalizedOrgScopedId) {
+            console.error('[linkMetaAccount] org_scoped_id 불일치', {
+                uid,
+                callbackOrgScopedId: normalizedOrgScopedId,
+                verifiedOrgScopedId,
+            });
+            res.status(403).json({ error: 'Meta 사용자 확인에 실패했습니다.' });
+            return;
         }
+        const metaAlias = metaUser.alias;
         // Firestore 업데이트 (Admin SDK → 보안 규칙 우회)
         await db.doc(`users/${uid}`).set({
-            metaUserId: orgScopedId,
+            // /me 응답과 일치함을 검증한 조직 범위 ID만 저장
+            metaUserId: verifiedOrgScopedId,
             metaLinked: true,
             metaLinkedAt: admin.firestore.Timestamp.now(),
             ...(metaAlias ? { metaAlias } : {}),
@@ -173,8 +226,10 @@ exports.linkMetaAccount = functions.onRequest({ secrets: [] }, async (req, res) 
     }
     catch (e) {
         console.error('[linkMetaAccount] 오류:', e.message);
-        res.status(e.message.includes('Unauthorized') ? 401 : 500)
-            .json({ error: e.message });
+        const unauthorized = e.message.includes('Unauthorized');
+        res.status(unauthorized ? 401 : 500).json({
+            error: unauthorized ? '로그인이 필요합니다.' : 'Meta 계정 연동에 실패했습니다. 다시 시도해주세요.',
+        });
     }
 });
 // ─────────────────────────────────────────────────────────────────────────────
@@ -219,7 +274,8 @@ exports.syncMetaPurchases = functions.onRequest({ secrets: [metaAppId, metaAppSe
 });
 // Meta Quest 앱의 User Proof를 검증하고 VR 사용 통계를 관리자용 컬렉션에 동기화합니다.
 exports.syncVrMember = functions.onRequest({
-    region: 'asia-northeast3',
+    // 다른 Meta 연동 Functions와 동일한 기본 리전을 사용해 앱 호출 URL을 일관되게 유지
+    region: 'us-central1',
     memory: '256MiB',
     timeoutSeconds: 30,
     maxInstances: 20,

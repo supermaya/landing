@@ -14,6 +14,8 @@ function assert(condition, message) {
 
 const sourceHtml = read('index.html');
 const deployedHtml = read('public/index.html');
+const sourceAdminHtml = read('admin.html');
+const deployedAdminHtml = read('public/admin.html');
 
 for (const [name, html] of [['index.html', sourceHtml], ['public/index.html', deployedHtml]]) {
   assert(!html.includes('\uFFFD'), `${name}: invalid UTF-8 replacement character found`);
@@ -29,6 +31,27 @@ for (const [name, html] of [['index.html', sourceHtml], ['public/index.html', de
 }
 
 assert(sourceHtml === deployedHtml, 'index.html and public/index.html are out of sync');
+assert(sourceAdminHtml === deployedAdminHtml, 'admin.html and public/admin.html are out of sync');
+
+for (const requiredId of ['blog-genre-filter', 'blog-status-filter', 'blog-search-input', 'blog-result-count', 'blog-default-notice']) {
+  assert(sourceAdminHtml.includes(`id="${requiredId}"`), `admin.html: missing required blog admin control #${requiredId}`);
+}
+
+for (const requiredId of [
+  'asset-releases-section',
+  'asset-settings-editor',
+  'asset-catalog-editor',
+  'asset-config-preview',
+  'asset-manifest-preview',
+  'asset-approve-btn',
+]) {
+  assert(sourceAdminHtml.includes(`id="${requiredId}"`), `admin.html: missing required asset release control #${requiredId}`);
+}
+
+assert(
+  sourceAdminHtml.includes('components/admin-asset-releases.js'),
+  'admin.html: missing asset release admin module',
+);
 
 const mirroredFiles = [
   'src/js/auth.js',
@@ -38,11 +61,14 @@ const mirroredFiles = [
   'src/js/router.js',
   'src/js/ui.js',
   'src/js/blog.js',
+  'src/data/blog-posts.js',
   'src/styles/main.css',
   'src/data/contentCards.json',
   'src/data/siteContent.json',
   'src/data/styleCards.json',
   'lib/whyFeatures.js',
+  'admin-blog.js',
+  'components/admin-asset-releases.js',
 ];
 
 for (const relativePath of mirroredFiles) {

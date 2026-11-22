@@ -4,7 +4,8 @@
  *
  * 보안 원칙:
  * - App Secret은 절대 이 파일에 포함하지 않음
- * - Meta API는 반드시 Firebase Functions를 통해서만 호출
+ * - Meta API 및 OAuth 토큰 교환은 반드시 Firebase Functions에서만 수행
+ * - 브라우저는 1회용 code와 org_scoped_id만 서버로 전달
  */
 
 import {
@@ -127,38 +128,36 @@ async function initMetaAuth() {
       return;
     }
 
-    // 팝업에서 postMessage 결과 수신
+    // Meta가 callback hash에 전달한 code/org_scoped_id를 팝업에서 수신
     return new Promise((resolve, reject) => {
-      const handler = async (event) => {
-        // 허용 origin 확인
-        const allowedOrigins = [
-          'https://us-central1-vr-stepmaster.cloudfunctions.net',
-          'https://stepmaster.io',
-          window.location.origin,
-        ];
-        if (!allowedOrigins.includes(event.origin)) return;
-
+      let timer;
+      const cleanup = () => {
+        if (timer) clearInterval(timer);
         window.removeEventListener('message', handler);
+      };
+      const handler = async (event) => {
+        if (event.source !== popup || event.origin !== FUNCTIONS_BASE) return;
 
         if (event.data?.type === 'META_AUTH_SUCCESS') {
-          const { orgScopedId, oauthToken } = event.data;
+          cleanup();
+          const { code, orgScopedId } = event.data;
           try {
-            await linkMetaAccount(orgScopedId, oauthToken);
+            await linkMetaAccount(code, orgScopedId);
             resolve({ success: true });
           } catch (e) {
             reject(e);
           }
         } else if (event.data?.type === 'META_AUTH_ERROR') {
+          cleanup();
           reject(new Error(event.data.error || 'Meta 인증 실패'));
         }
       };
       window.addEventListener('message', handler);
 
       // 팝업이 강제 닫힌 경우 타임아웃
-      const timer = setInterval(() => {
+      timer = setInterval(() => {
         if (popup.closed) {
-          clearInterval(timer);
-          window.removeEventListener('message', handler);
+          cleanup();
           reject(new Error('팝업이 닫혔습니다.'));
         }
       }, 1000);
@@ -170,10 +169,10 @@ async function initMetaAuth() {
 }
 
 /**
- * 2. linkMetaAccount(orgScopedId, oauthToken)
+ * 2. linkMetaAccount(code, orgScopedId)
  * Meta 계정을 현재 Firebase 사용자와 연동한다.
  */
-async function linkMetaAccount(orgScopedId, oauthToken) {
+async function linkMetaAccount(code, orgScopedId) {
   try {
     const user = window.firebaseAuth?.currentUser;
     if (!user) throw new Error('로그인이 필요합니다.');
@@ -187,7 +186,7 @@ async function linkMetaAccount(orgScopedId, oauthToken) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${idToken}`,
       },
-      body: JSON.stringify({ orgScopedId, oauthToken }),
+      body: JSON.stringify({ code, orgScopedId }),
     });
     if (!res.ok) {
       const err = await res.json();

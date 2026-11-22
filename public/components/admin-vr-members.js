@@ -10,21 +10,28 @@ const escapeHtml = (value) => String(value ?? '')
 
 let members = [];
 let visibleMembers = [];
+let usersByEmail = new Map();
 let loaded = false;
 
-function normalize(id, data) {
+function normalize(id, data, linkedUser = {}) {
+  const receiptsVerified = data.receiptVerification === 'meta-s2s';
+  const verifiedReceipts = asArray(data.receipts);
+  const clientReportedReceipts = asArray(data.clientReportedReceipts ?? data.receipts ?? data.purchases);
   return {
     ...data,
     id,
     metaUserId: String(data.metaUserId ?? id),
     displayName: data.displayName || data.metaAlias || '이름 없음',
+    email: data.email || linkedUser.email || '',
+    firebaseUid: linkedUser.uid || '',
     firstSeenAt: asDate(data.firstSeenAt),
     lastSeenAt: asDate(data.lastSeenAt ?? data.updatedAt),
     totalSessions: asNumber(data.totalSessions),
     totalPlaySeconds: asNumber(data.totalPlaySeconds),
     achievements: asArray(data.achievements),
     entries: asArray(data.entries),
-    receipts: asArray(data.receipts ?? data.purchases),
+    receipts: receiptsVerified ? verifiedReceipts : clientReportedReceipts,
+    receiptsVerified,
   };
 }
 
@@ -53,7 +60,7 @@ function filteredMembers() {
   const status = byId('vr-member-status-filter').value;
   const sort = byId('vr-member-sort-select').value;
   const result = members.filter((member) => {
-    if (search && !`${member.metaUserId} ${member.displayName}`.toLocaleLowerCase('ko-KR').includes(search)) return false;
+    if (search && !`${member.metaUserId} ${member.displayName} ${member.email}`.toLocaleLowerCase('ko-KR').includes(search)) return false;
     if (status === 'active') return isActive(member);
     if (status === 'inactive') return !isActive(member);
     if (status === 'purchaser') return member.receipts.length > 0;
@@ -72,13 +79,17 @@ function render() {
   visibleMembers = filteredMembers();
   const container = byId('vr-member-list');
   if (!visibleMembers.length) {
-    container.innerHTML = '<p class="py-10 text-center text-sm text-muted-foreground">표시할 VR 회원이 없습니다.</p>';
+    const search = byId('vr-member-search-input').value.trim().toLocaleLowerCase('ko-KR');
+    const knownUser = search.includes('@') ? usersByEmail.get(search) : null;
+    container.innerHTML = knownUser
+      ? '<div class="py-10 text-center"><p class="font-medium">해당 이메일의 회원은 있지만 VR 정보가 없습니다.</p><p class="mt-1 text-sm text-muted-foreground">Meta Quest 계정 연동 후 VR 앱에서 한 번 이상 동기화했는지 확인하세요.</p></div>'
+      : '<p class="py-10 text-center text-sm text-muted-foreground">표시할 VR 회원이 없습니다.</p>';
     return;
   }
   container.innerHTML = `<div class="overflow-x-auto"><table class="min-w-full text-sm">
-    <thead><tr class="border-b text-left text-xs text-muted-foreground"><th class="p-3">Meta ID</th><th class="p-3">닉네임</th><th class="p-3">최근 접속</th><th class="p-3">상태</th><th class="p-3 text-right">세션</th><th class="p-3 text-right">이용 시간</th><th class="p-3 text-right">구매</th><th class="p-3"></th></tr></thead>
+    <thead><tr class="border-b text-left text-xs text-muted-foreground"><th class="p-3">Meta ID</th><th class="p-3">이메일</th><th class="p-3">닉네임</th><th class="p-3">최근 접속</th><th class="p-3">상태</th><th class="p-3 text-right">세션</th><th class="p-3 text-right">이용 시간</th><th class="p-3 text-right">구매 보고</th><th class="p-3"></th></tr></thead>
     <tbody>${visibleMembers.map((member, index) => `<tr class="border-b hover:bg-muted/50">
-      <td class="p-3 font-mono text-xs">${escapeHtml(member.metaUserId)}</td><td class="p-3 font-medium">${escapeHtml(member.displayName)}</td>
+      <td class="p-3 font-mono text-xs">${escapeHtml(member.metaUserId)}</td><td class="p-3 text-xs">${escapeHtml(member.email || '-')}</td><td class="p-3 font-medium">${escapeHtml(member.displayName)}</td>
       <td class="p-3 text-muted-foreground">${escapeHtml(formatDate(member.lastSeenAt))}</td>
       <td class="p-3"><span class="rounded-full px-2 py-1 text-xs ${isActive(member) ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}">${isActive(member) ? '활동' : '미접속'}</span></td>
       <td class="p-3 text-right">${member.totalSessions.toLocaleString('ko-KR')}</td><td class="p-3 text-right">${formatDuration(member.totalPlaySeconds)}</td><td class="p-3 text-right">${member.receipts.length}</td>
@@ -95,7 +106,7 @@ function list(title, values, formatter) {
 
 function showDetail(member) {
   byId('vr-member-detail-title').textContent = member.displayName;
-  byId('vr-member-detail-subtitle').textContent = `Meta 사용자 ID: ${member.metaUserId}`;
+  byId('vr-member-detail-subtitle').textContent = `${member.email || '연결된 이메일 없음'} · Meta 사용자 ID: ${member.metaUserId}`;
   byId('vr-member-detail-content').innerHTML = `<div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
     <div class="rounded-md bg-muted p-3"><small>최초 등록</small><p>${escapeHtml(formatDate(member.firstSeenAt))}</p></div>
     <div class="rounded-md bg-muted p-3"><small>최근 접속</small><p>${escapeHtml(formatDate(member.lastSeenAt))}</p></div>
@@ -104,7 +115,7 @@ function showDetail(member) {
   </div><div class="space-y-5">
     ${list('업적', member.achievements, (item) => `<p>${escapeHtml(item.name)} · ${item.isUnlocked ? '달성' : '진행 중'}</p>`)}
     ${list('리더보드', member.entries, (item) => `<p>${escapeHtml(item.name)} · ${escapeHtml(item.rank ?? '-')}위 · ${escapeHtml(item.score ?? '-')}점</p>`)}
-    ${list('구매 내역', member.receipts, (item) => `<p>${escapeHtml(item.sku || item.name || '-')} · ${escapeHtml(formatDate(asDate(item.grantTime)))}</p>`)}
+    ${list(member.receiptsVerified ? '구매 내역 (Meta 검증)' : '앱 보고 구매 내역 (Meta S2S 미검증)', member.receipts, (item) => `<p>${escapeHtml(item.sku || item.name || '-')} · ${escapeHtml(formatDate(asDate(item.grantTime)))}</p>`)}
   </div>`;
   byId('vr-member-detail-modal').classList.remove('hidden');
   byId('vr-member-detail-modal').classList.add('flex');
@@ -119,8 +130,35 @@ async function load() {
   const container = byId('vr-member-list');
   container.innerHTML = '<p class="py-10 text-center text-sm text-muted-foreground">VR 회원 정보를 불러오는 중...</p>';
   try {
-    const snapshot = await getDocs(collection(window.firebaseDB, 'vr_members'));
-    members = snapshot.docs.map((doc) => normalize(doc.id, doc.data()));
+    const [vrSnapshot, usersSnapshot] = await Promise.all([
+      getDocs(collection(window.firebaseDB, 'vr_members')),
+      getDocs(collection(window.firebaseDB, 'users')),
+    ]);
+    const usersByMetaId = new Map();
+    const usersByAlias = new Map();
+    usersByEmail = new Map();
+    usersSnapshot.docs.forEach((userDoc) => {
+      const data = userDoc.data();
+      const linkedUser = { uid: userDoc.id, email: data.email || '', name: data.name || data.displayName || '' };
+      if (linkedUser.email) usersByEmail.set(linkedUser.email.toLocaleLowerCase('ko-KR'), linkedUser);
+      const alias = String(data.metaAlias || '').trim().toLocaleLowerCase('ko-KR');
+      if (alias) {
+        const candidates = usersByAlias.get(alias) || [];
+        candidates.push(linkedUser);
+        usersByAlias.set(alias, candidates);
+      }
+      if (data.metaUserId !== undefined && data.metaUserId !== null && String(data.metaUserId).trim()) {
+        usersByMetaId.set(String(data.metaUserId).trim(), linkedUser);
+      }
+    });
+    members = vrSnapshot.docs.map((doc) => {
+      const data = doc.data();
+      const metaUserId = String(data.metaUserId ?? doc.id);
+      const aliasMatches = usersByAlias.get(String(data.displayName || data.metaAlias || '').trim().toLocaleLowerCase('ko-KR')) || [];
+      // 과거 데이터의 ID가 서로 다른 경우에도 고유한 Meta alias가 일치하면 안전한 보조 연결로 사용
+      const linkedUser = usersByMetaId.get(metaUserId) || (aliasMatches.length === 1 ? aliasMatches[0] : undefined);
+      return normalize(doc.id, data, linkedUser);
+    });
     loaded = true;
     updateSummary();
     render();

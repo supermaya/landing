@@ -91,15 +91,13 @@ export async function exchangeCode(
   orgScopedId: string
 ): Promise<OAuthResult> {
   const s2sToken = getS2SToken(appId, appSecret);
+  const url = new URL('https://graph.oculus.com/sso_authorize_code');
+  url.searchParams.set('code', code);
+  url.searchParams.set('access_token', s2sToken);
+  url.searchParams.set('org_scoped_id', orgScopedId);
 
-  const res = await fetch('https://graph.oculus.com/sso_authorize_code', {
+  const res = await fetch(url.toString(), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      code,
-      access_token: s2sToken,
-      org_scoped_id: orgScopedId,
-    }),
   });
 
   if (!res.ok) {

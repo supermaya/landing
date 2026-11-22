@@ -1,91 +1,137 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
 
-    // ── 공개 읽기 컬렉션 ──────────────────────────────────────────────────
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isStepMasterAdmin() {
+      return signedIn()
+        && (
+          request.auth.token.assetReleaseAdmin == true
+          || request.auth.token.email == 'admin@metamotion.io'
+        );
+    }
+
+    // Landing 공개 콘텐츠: 읽기는 공개하되 변경은 일반 관리자만 수행한다.
     match /settings/{docId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isStepMasterAdmin();
     }
 
     match /heroSlides/{slideId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isStepMasterAdmin();
     }
 
     match /whyStepMasterFeatures/{id} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isStepMasterAdmin();
     }
 
     match /testimonials/{id} {
       allow read: if true;
-      allow write: if request.auth != null;
-    }
-
-    match /blogPosts/{postId} {
-      allow read: if resource.data.published == true
-        || (request.auth != null && request.auth.token.email == 'admin@metamotion.io');
-      allow create, update, delete: if request.auth != null
-        && request.auth.token.email == 'admin@metamotion.io';
+      allow write: if isStepMasterAdmin();
     }
 
     match /translations/{id} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isStepMasterAdmin();
     }
 
-    // ── 이메일 수신 동의 ──────────────────────────────────────────────────
+    match /blogPosts/{postId} {
+      allow read: if resource.data.published == true || isStepMasterAdmin();
+      allow create, update, delete: if isStepMasterAdmin();
+    }
+
     match /email_signups/{id} {
-      allow read:   if request.auth != null;
+      allow read: if isStepMasterAdmin();
       allow create: if true;
       allow update, delete: if false;
     }
 
-    // ── 사용자 문서 ───────────────────────────────────────────────────────
+    // Landing 사용자 문서와 Quest 진행 데이터의 기존 읽기 범위를 합친다.
     match /users/{uid} {
-      // 기본 사용자 필드: 본인만 읽기/쓰기
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if isOwner(uid) || isStepMasterAdmin();
+      allow create: if (
+          isOwner(uid)
+          && !request.resource.data.keys().hasAny(['metaUserId', 'metaLinked', 'metaLinkedAt'])
+        ) || isStepMasterAdmin();
+      allow update: if (
+          isOwner(uid)
+          && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['metaUserId', 'metaLinked', 'metaLinkedAt'])
+        ) || isStepMasterAdmin();
+      allow delete: if isOwner(uid) || isStepMasterAdmin();
 
-      // 프론트에서 쓰기 시 Meta 연동 보호 필드 직접 수정 차단
-      // (metaUserId, metaLinked, metaLinkedAt 은 Functions Admin SDK에서만 설정 가능)
-      allow write: if request.auth != null
-        && request.auth.uid == uid
-        && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['metaUserId', 'metaLinked', 'metaLinkedAt']);
-
-      // ── coupons 서브컬렉션 (기존 유지) ─────────────────────────────
       match /coupons/{code} {
-        allow read:  if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid;
+        allow read, write: if isOwner(uid) || isStepMasterAdmin();
       }
 
-      // ── metaPurchases 서브컬렉션 ───────────────────────────────────
-      // 본인만 읽기 가능
-      // 쓰기는 Functions Admin SDK 전용 (allow write: if false)
+      // 구매 데이터와 진행 데이터의 쓰기는 검증된 Admin SDK Functions만 수행한다.
       match /metaPurchases/{sku} {
-        allow read:  if request.auth != null && request.auth.uid == uid;
-        allow write: if false; // Functions Admin SDK에서만 쓰기
+        allow read: if isOwner(uid) || isStepMasterAdmin();
+        allow write: if false;
       }
-    }
 
-    // Meta Quest 앱이 Functions(Admin SDK)로 기록한 관리자용 VR 회원 정보
-    match /vr_members/{metaUserId} {
-      allow read: if request.auth != null
-        && request.auth.token.email == 'admin@metamotion.io';
-      allow write: if false;
-
-      match /sessions/{sessionId} {
-        allow read: if request.auth != null
-          && request.auth.token.email == 'admin@metamotion.io';
+      match /{document=**} {
+        allow read: if isOwner(uid) || isStepMasterAdmin();
         allow write: if false;
       }
     }
 
-    // ── 기타 모든 문서 ────────────────────────────────────────────────────
-    match /{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.token.email == 'admin@metamotion.io';
+    match /leaderboards/{contentId}/entries/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
     }
+
+    match /linkCodes/{code} {
+      allow read, write: if false;
+    }
+
+    match /metaAccounts/{metaUserId} {
+      allow read, write: if false;
+    }
+
+    match /vr_members/{metaUserId} {
+      allow read: if isStepMasterAdmin();
+      allow write: if false;
+
+      match /sessions/{sessionId} {
+        allow read: if isStepMasterAdmin();
+        allow write: if false;
+      }
+    }
+
+    // Asset release 상태는 브라우저가 직접 접근하지 않고 callable/Admin SDK만 사용한다.
+    match /assetReleaseState/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /assetReleaseRunners/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /assetReleaseJobs/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /assetReleaseLocks/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /assetReleaseGenerations/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /assetReleaseAudit/{document=**} {
+      allow read, write: if false;
+    }
+
+    // broad catch-all은 두지 않는다. 위에서 명시하지 않은 문서는 기본 거부된다.
   }
 }
